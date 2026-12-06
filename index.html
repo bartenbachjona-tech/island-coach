@@ -41,8 +41,8 @@ details button{font-size:15px;padding:8px 14px;border-radius:10px;border:1px sol
   <p class="stat" id="stat"></p>
   <p class="heard" id="heard"></p>
   <div class="ctl"><button id="go">🎤 Start</button><button id="end" disabled>■ Stopp</button></div>
-  <details><summary id="modeT">Antworten: Karten (kostenlos, offline)</summary>
-    <p>Optional: Mit einem eigenen Claude-API-Schlüssel beantwortet Claude jede Frage frei (kostet ein paar Cent pro Runde). Der Schlüssel wird nur auf diesem Gerät gespeichert.</p>
+  <details id="det"><summary id="modeT">Claude-API-Schlüssel</summary>
+    <p>Claude beantwortet jede Frage mit dem kompletten Wissen zur Arbeit. Der Schlüssel wird nur auf diesem Gerät gespeichert.</p>
     <input id="key" type="password" placeholder="sk-ant-…" autocomplete="off">
     <button id="save">Speichern</button> <button id="del">Löschen</button>
   </details>
@@ -78,278 +78,1517 @@ Zeile 1: Kernaussage in einem Satz.
 Dann 2–5 Zeilen, jede beginnt mit "- ", je max. 15 Wörter. Zahlen mit Kurzquelle + Kapitel/Fußnote in Klammern.
 Optional eine Zeile beginnend mit "⚠️ " (Falle/Schwachstelle) und eine Zeile beginnend mit "💬 " (Satz zum wörtlich Sagen).
 Nichts erfinden. Steht etwas nicht im Wissen: sag "Steht nicht in der Arbeit" und gib ehrliches Vorgehen fürs Gespräch. Zusatzwissen mit "➕" markieren. Deutsch.`;
+const FULL = `Gesamtwissen: W-Seminararbeit Tourismus auf Island
+Jona Bartenbach · Stand 06.12.2026
 
-// Karten: k = Stichwörter (normalisiert), a = Antwort
-const C = [
-{k:['aufbau','reihenfolge','gliederung','aufgebaut','struktur'],a:`Ursache → Wirkung → Lösung.
-- Kap. 1–2: Grundlagen und Boom (Natur als Ressource)
-- Kap. 3: Natur zuerst, weil sie Ursache ist und zuerst belastet wird
-- Kap. 4: Gesellschaft + Wirtschaft (Schwerpunkt laut Absprache)
-- Kap. 5: Herausforderungen, Lösungen, Zukunft; Fazit beantwortet die Frage
-💬 „Die Gliederung folgt meiner Forschungsfrage: von der Ursache über die Wirkungen zu den Lösungen.“`},
-{k:['einleitung'],a:`Bewusst keine Einleitung – so mit Ihnen abgesprochen.
-- Kap. 1 übernimmt die Hinführung
-- Forschungsfrage wird im Fazit ausdrücklich beantwortet
-💬 „Das hatten wir so vereinbart, Kapitel 1 führt ins Thema ein.“`},
-{k:['gemeinsam','zusammen','ein kapitel','gesellschaft und wirtschaft'],a:`Gesellschaft und Wirtschaft hängen eng zusammen.
-- Arbeitsplätze, Einkommen, Wohnungsmarkt = beides zugleich (z. B. Airbnb)
-- Kürzung: ein Kapitel war übersichtlicher
-- Kap. 4 war laut Absprache Priorität 1`},
-{k:['kapitel 1','kapitel eins','geografie','geographie','grundlagen','wozu'],a:`Kap. 1 erklärt, warum Touristen kommen und warum die Natur empfindlich ist.
-- Vulkane, Geysire, 11 % Gletscher = Attraktion
-- Kälte, kurze Vegetationszeit, lockere Böden = Empfindlichkeit
-- Basis für Kapitel 3 (Natur)`},
-{k:['wertung','bewertung','meinung','eigene sicht','fazit erst'],a:`Wertungen stehen nur im Fazit – Vorgabe von Ihnen.
-- Hauptteil sachlich, mit Belegen
-- Fazit: Forschungsfrage beantwortet + Zielkonflikte`},
-{k:['thema gewaehlt','themenwahl','warum island','warum dieses thema','motivation','interesse'],a:`Faszination für Islands Landschaft und das Zusammenspiel Natur–Klima–Mensch.
-- Tourismus verbindet physische und Humangeografie
-- Viele verlässliche Daten (Statistikamt, Studien)
-💬 „Mich fasziniert, wie stark die Natur dort das Leben und die Wirtschaft prägt.“`},
-{k:['quellen ausgewaehlt','quellenauswahl','quellen gefunden','welche quellen','quellenlage','recherche'],a:`Vorrang: amtliche Statistik und begutachtete Studien.
-- Hagstofa Íslands, Ferðamálastofa (Tourismusbehörde)
-- Peer-reviewed: Sæþórsdóttir u. a. (Sustainability), Runnström u. a.
-- OECD 2026, EU-Parlament-Studie, Springer-Fachbuch 2025
-- Keine Wikipedia/Blogs; jede Webquelle mit Screenshot belegt`},
-{k:['bank','islandsbanki','bentsson','serioes'],a:`Bedingt: aktuellste Einordnung, aber Bankanalyse, keine Studie.
-- Chefökonom Íslandsbanki, Artikel 2024 und Sept. 2026
-- Liefert 598 Mrd. ISK (2023), 635 Mrd. ISK = 60 %, −1 %, Play-Pleite
-- Zahlen mit Hagstofa abgeglichen → passen
-⚠️ Bank kann Interessen haben – offen als Grenze nennen`},
-{k:['lerner','literaturwissenschaft','reisebuecher'],a:`Lerner fasst die Entwicklung gut zusammen, ist aber literaturwissenschaftlich.
-- Grundproblem: Ausbau zerstört Unberührtheit (S. 11)
-- 28,6 % Export 2013 ist ein historischer Wert (S. 8)
-⚠️ Selbstkritik: Originalstatistik wäre besser gewesen`},
-{k:['seitenzahl','venzke','steinecke','kindle','e book','ebook'],a:`Kindle-E-Book ohne Seitenzahlen → nach Kapiteln zitiert.
-- z. B. „Kap. 6.5“
-- Im Literaturverzeichnis ausdrücklich vermerkt`},
-{k:['passagier'],a:`Keflavík zählt ausländische Passagiere nach Staatsangehörigkeit, nicht Touristen.
-- Enthält auch in Island lebende/arbeitende Ausländer
-- Fast alle Gäste kommen über Keflavík → gute Annäherung
-💬 „Deshalb das vorsichtigere Wort Passagiere.“`},
-{k:['grafik','diagramm','ki ','kuenstliche intelligenz','claude','chatbot','erstellt'],a:`Daten selbst aus Statistiken, Diagramme mit Claude erstellt und Werte selbst geprüft.
-- Abb. 1–3, 5–7 mit Claude; Abb. 4 = Foto
-- Gekennzeichnet: Bildunterschrift, Literaturverzeichnis, Erklärung
-- Außerdem nur Rechtschreib-/Grammatikprüfung
-💬 „Jede Zahl habe ich mit der Originalquelle verglichen.“`},
-{k:['eigene berechnung','berechnet','selbst gerechnet'],a:`Mehrere Werte habe ich selbst aus Rohdaten berechnet.
-- Klima-Monatsmittel 1991–2020 (Wetterdienst)
-- Juli + Aug = 615.021 / 2.267.638 ≈ 27 %
-- Regionsanteile an 8,55 Mio. Übernachtungen
-- 2,27 Mio. / 389.000 ≈ 5,8`},
-{k:['tippfehler','fussnote 13','1960'],a:`Quelle nennt 1960 nur 1.280 Besucher – passt nicht zu den Nachbarjahren.
-- Plausibel wären ca. 12.800
-- Wert nicht dargestellt, offen in Fußnote 13 erklärt
-💬 „Ich wollte nichts stillschweigend ändern.“`},
-{k:['alt','2016','2019','aktuell','vor corona','veraltet'],a:`Echte Grenze: Gesellschaftsdaten sind von 2016–2019.
-- Beste frei verfügbare Studien (Mermet, Zentralbank, Befragung)
-- Grundprobleme bestehen weiter, Besucherzahlen heute ähnlich wie 2018
-- Mit mehr Zeit: eigene Umfrage`},
-{k:['geologisch','vulkan','platte','mittelatlantisch','hotspot','aktiv'],a:`Island liegt auf dem Mittelatlantischen Rücken.
-- Nordamerikanische + Eurasische Platte driften 1–2,5 cm/Jahr auseinander
-- ca. 30 aktive Vulkansysteme (Thordarson/Höskuldsson)
-- ➕ nicht in der Arbeit: zusätzlich Hotspot/Mantelplume`},
-{k:['abbildung 1','abb 1','klimadiagramm','klima','temperatur','niederschlag'],a:`Reykjavík: mildes, ozeanisches Klima trotz Polarnähe.
-- Mittel 1991–2020, Balken = Niederschlag, Linie = Temperatur
-- Jahresmittel ca. 5 °C, Juli knapp 12 °C, Februar knapp über 0 °C
-- Grund: Nordatlantikstrom; Niederschlag ganzjährig, viel Wind`},
-{k:['geysir ist','was ist ein geysir','geysire','strokkur'],a:`Heiße Quelle, die in Abständen Wasser und Dampf ausstößt.
-- Wasser im Untergrund über Siedepunkt → verdampft schlagartig
-- Strokkur bricht alle paar Minuten aus
-- Großer Geysir gab dem Phänomen den Namen`},
-{k:['boom','ursache','2010','warum so viele','ausloeser','anstieg'],a:`Boom nach 2010: Finanzkrise + Eyjafjallajökull.
-- 2008: Krone verliert Wert → Reisen billiger
-- 2010: Ausbruch + Kampagne „Inspired by Iceland“
-- Instagram/Game of Thrones oft genannt, aber kaum Belege (SHW 2020)
-- Natur entscheidend: 90,2 % vs. Filme 9,4 %`},
-{k:['abbildung 2','abb 2','besucherzahlen','entwicklung der besucher'],a:`Ausländische Besucher 1949–2025 (Ferðamálastofa).
-- Lange ca. 10 %/Jahr, nach 2010 ca. 22 %/Jahr
-- 2018: 2,3 Mio.; 2019 −14,1 %
-- 2020 Corona-Einbruch, danach altes Niveau`},
-{k:['feldversuch','runnstroem','tritt','moos','trampel'],a:`Wenige Tritte schädigen Moos dauerhaft.
-- Testflächen Þingvellir + Hochland (Fjallabak), Bildauswertung
-- Langsame Erholung, im Hochland noch langsamer
-- Kleine Lücke → Wind/Wasser → Erosion → Trampelpfade`},
-{k:['empfindlich','verletzlich','warum leidet die natur'],a:`Isländische Natur erholt sich sehr langsam.
-- Kurze Vegetationszeit, kaltes Klima
-- Junge, lockere vulkanische Böden
-- Dazu verbotenes Offroad-Fahren im Hochland`},
-{k:['fjadrargljufur','bieber','schlucht'],a:`Schlucht Fjaðrárgljúfur: Beispiel für plötzliche Überlastung.
-- 2015 durch Justin-Bieber-Musikvideo bekannt
-- Mehrfach gesperrt wegen Andrang (Venzke/Steinecke 6.5)`},
-{k:['jedermannsrecht','wohnmobil','uebernachten','camping'],a:`Recht, die Natur frei zu betreten – in Island eingeschränkt.
-- Seit 2015 kein Übernachten im Auto/Wohnmobil außerhalb von Campingplätzen
-- Nur mit schriftlicher Erlaubnis des Eigentümers
-- Reaktion auf den Tourismus`},
-{k:['wasserkraft','kraftwerk','energie','strom','hochland'],a:`Konflikt: Kraftwerke vs. Naturtourismus im Hochland.
-- Tourismusbranche: kaum vereinbar, größte Gefahr (Sæþórsdóttir/Hall 2019)
-- Eigene Position: Hochland schützen, Energie dort ausbauen, wo schon Infrastruktur ist
-- Gegenargument: Strom für Industrie/Rechenzentren → Abwägung
-💬 Steht unter Natur, weil Kraftwerke die Landschaft betreffen`},
-{k:['nationalpark','vatnajoekull','unesco'],a:`Schutz über Nationalparks – teils gescheitert.
-- Vatnajökull-NP 2008, über 14.200 km², UNESCO 2019
-- Hochland-Nationalpark-Gesetz 2020 gescheitert
-- Widerstand: Tourismusverbände, Grundeigentümer, Industrie`},
-{k:['satellitenkonto','satelliten'],a:`Rechnet den Tourismusanteil aus vielen Branchen heraus.
-- Tourismus ist keine eigene Branche (Hotels, Gastro, Verkehr …)
-- Ergebnis: direkter BIP-Beitrag 8,8 % (2025)
-- „Direkt“ = ohne Zulieferer-Effekte`},
-{k:['abbildung 5','abb 5','bip','bruttoinlandsprodukt'],a:`Tourismus wichtig, aber anfällig.
-- 2010 gut 3 % → 2018/19 ca. 8 % → 2020 2,9 % → 2025 8,8 %
-- 2020: Arbeitsstunden 31,7 → 16,1 Mio.
-- Daten Hagstofa, 2025 vorläufig`},
-{k:['export','ausfuhr','fisch','aluminium'],a:`Tourismus ist die größte Exportbranche.
-- 2013 erstmals vorn: 28,6 % (Lerner)
-- 2023: 598 Mrd. ISK, fast ⅓; Fisch 18,3 %, Aluminium 17,6 %
-- Mitte 2025–26: 635 Mrd. ISK = 60 % der Dienstleistungsexporte`},
-{k:['abbildung 7','abb 7','saison','sommer','winter','monat'],a:`Starke Konzentration auf den Sommer.
-- Aug ca. 313.000, Dez ca. 120.000 ausländische Passagiere (2025)
-- Juli + Aug = gut 27 % des Jahres
-- Folge: Sommer überlastet, im Winter Saisonjobs und Leerstand`},
-{k:['airbnb','wohnung','miete','abbildung 6','abb 6','hauspreis'],a:`Airbnb verschärft den Wohnungsmarkt in Reykjavík.
-- 2.032 (2016) → 4.154 (2018) Angebote, verdoppelt (Mermet)
-- 60 % in PLZ 101/105/107; alter Hafen 50–70 % gelistet
-- Zentralbank: Hauspreise ca. +2 %/Jahr; Mieter verdrängt
-⚠️ Daten von 2016–2018`},
-{k:['einstellung','bevoelkerung','islaender','einheimisch','positiv','gestoert'],a:`Mehrheit der Isländer sieht Tourismus positiv.
-- Befragung 2019: wirtschaftlich wichtig, Bereicherung
-- Nur 8 % im Alltag gestört
-- Wer zu viele Touristen erlebt, ist kritischer → passt zur Verteilungs-These`},
-{k:['golden circle','goldene'],a:`Bekannteste Rundtour im Südwesten.
-- ➕ Þingvellir, Geysir/Strokkur, Gullfoss
-- Tagesausflug ab Reykjavík → Süden 30 % der Übernachtungen`},
-{k:['grundproblem','unberuehrt'],a:`Tourismus gefährdet seine eigene Grundlage (Lerner S. 11).
-- Mehr Besucher → mehr Straßen, Parkplätze, Hotels
-- Ausbau zerstört die Unberührtheit, die Gäste anzieht`},
-{k:['overtourism','uebertourismus','zu viele touristen'],a:`In Island nur stellenweise und saisonal.
-- Definition: mehr Belastung als Natur, Bevölkerung, Wirtschaft, Politik tragen (Peeters 2018)
-- Mývatn 77 %, Süden 42 %, Hauptstadt 30 % „zu viele“
-- Winter nur 3–7 %; viele Regionen „undertourism“`},
-{k:['these','ergebnis','verteilung','kernaussage','beantwort'],a:`Verteilungsproblem statt Mengenproblem.
-- Räumlich: Hauptstadt 40,1 %, Süden 30,0 %, Westfjorde 1,9 % (Abb. 3)
-- Zeitlich: Juli + August (Abb. 7)
-- Deckt sich mit Sæþórsdóttir, Hall und Wendt
-💬 „Island hat weniger zu viele Touristen als sie an den falschen Orten zur falschen Zeit.“`},
-{k:['massnahme','loesung','was tut island','reagiert'],a:`Schutz, Abgaben, Lenkung, Diversifizierung.
-- Tourist Site Protection Fund seit 2011 (2025: 523 Mio. ISK)
-- Übernachtungssteuer 800 ISK, Kreuzfahrt 2.500 ISK/Tag, Naturgebühr ab 2027
-- Werbung für Akureyri, Managementpläne in allen 7 Regionen
-- Strategie 2030`},
-{k:['zuerst','als erstes','wuerden sie','was wuerdest','umsetzen','sie machen'],a:`Zuerst: Gebühr an Naturstätten, gestaffelt nach Saison und Empfindlichkeit.
-- Empfohlen von Hjálmarsdóttir/Óskarsson
-- Lenkt in ruhigere Zeiten/Orte, bringt Geld für Wege und Schutz
-⚠️ Nachteil: teurer; Lenkung belastet ruhige Gebiete → dort vorher Infrastruktur`},
-{k:['zielkonflikt','nachteil','problem der loesung'],a:`Jede Lösung hat einen Haken.
-- Abgaben verteuern Reisen, obwohl Island von Gästen abhängt
-- Bessere Verteilung belastet unberührte Regionen
-- Infrastruktur entschärft, mindert aber Unberührtheit (Lerner)`},
-{k:['unabhaengig','abhaengig','diversifizier','rechenzentr','andere branchen'],a:`Andere Branchen stärken – verringert, beseitigt aber nicht die Abhängigkeit.
-- Technologie, grüne Energie, nachhaltige Fischerei (Hjálmarsdóttir/Óskarsson)
-- Rechenzentren, Pharma, Fischzucht an Land (Bentsson 2026)
-- ➕ Rechenzentren: billiger Ökostrom, kühles Klima`},
-{k:['zukunft','prognose','weiter','entwickeln','2030'],a:`Wachstum flacht ab.
-- Anfang 2025 noch 3,2 Mio. bis 2030 erwartet
-- Jetzt: 2026 2,22 Mio. (−2,2 %), 2027/28 leicht rückläufig (OECD)
-- Bis Sept. 2026 ca. −1 %; Play-Pleite, Neuheit lässt nach (Bentsson)
-- Forderung: Nachhaltigkeits-Monitoring mit Kennzahlen`},
-{k:['butler','modell','theorie','lebenszyklus'],a:`➕ Butler-Lebenszyklus – nicht in der Arbeit.
-- Erkundung → Erschließung → Entwicklung → Konsolidierung → Stagnation → Niedergang/Erneuerung
-- Island: Boom bis 2018, jetzt Konsolidierung/Stagnation
-- Lenkung und Wintertourismus = Erneuerung
-💬 „Das würde ich in der Selbstkritik nachtragen.“`},
-{k:['andere insel','vergleich','mallorca','kanaren','rahmenthema'],a:`➕ Vergleich Mallorca/Kanaren – nicht in der Arbeit.
-- 2024 Proteste gegen Massentourismus und Mieten
-- Gemeinsam: Wohnungsmarkt, Konzentration
-- Unterschied: Badetourismus vs. empfindlicher Naturtourismus; Isländer noch positiv`},
-{k:['anders machen','nochmal','verbessern','rueckblick'],a:`Früher anfangen und kürzer planen.
-- Eigene kleine Umfrage (z. B. Island-Reisende)
-- Butler-Modell einbauen, Gesellschaftsteil ergänzen
-- Wirtschaftszahlen immer aus Originalstatistik`},
-{k:['schwierig','herausforderung beim schreiben','problem beim'],a:`Größte Schwierigkeit: kürzen ohne Kernaussagen zu verlieren.
-- Erst viel zu lang → auf ca. 10 Textseiten
-- Aktuelle Gesellschaftsdaten schwer zu finden`},
-{k:['stolz','gelungen','gut gelaufen','zufrieden'],a:`Amtliche Rohdaten, eigene Diagramme, klare These.
-- Fast alle Zahlen direkt aus der Statistik
-- Eigene Berechnungen
-- These: Verteilung statt Menge`},
-{k:['forschungsfrage','fragestellung','leitfrage'],a:`Wie verändert der Tourismus Natur, Gesellschaft und Wirtschaft Islands – und welche Herausforderungen entstehen?
-- Antwort: alle drei tiefgreifend verändert
-- Kern: Konzentration auf wenige Orte + Sommer + wirtschaftliche Abhängigkeit`},
-{k:['abbildung 3','abb 3','karte','region','uebernachtung'],a:`Übernachtungen ballen sich im Süden und Südwesten.
-- 2025: Hauptstadt 40,1 %, Süden 30,0 %, Westfjorde 1,9 %, Nordwesten 1,7 %
-- Nur registrierte Unterkünfte (Hagstofa 2026e)
-- Plus Lage bekannter Attraktionen`},
-{k:['abbildung 4','abb 4','foto','bild'],a:`Foto: Besucher am Strokkur, August 2014.
-- Wikimedia Commons, CC0, Ypsilon from Finland
-- Zeigt Andrang: 36 % fanden es im Sommer am Geysir zu voll`},
-{k:['plagiat','gptzero','ki pruefung','abgeschrieben'],a:`Vor der Abgabe geprüft.
-- GPTZero 1 %, plagiarismdetector 0 %, PlagAware 2,98 %
-- Betroffenen Satz danach umformuliert
-- Alle Belege verifiziert`},
-{k:['kuerz','zu lang','umfang','seiten'],a:`Ursprünglich viel zu lang – auf ca. 10 Textseiten gekürzt.
-- Ihr Feedback: kürzen, Wertungen ins Fazit, Grafiken statt Text
-- Kap. 3 kürzer, Fokus Kap. 4 und 5`},
-{k:['corona','covid','pandemie','2020'],a:`2020 zeigt die Anfälligkeit.
-- BIP-Anteil von ca. 8 % auf 2,9 %
-- Arbeitsstunden 31,7 → 16,1 Mio.
-- Größte Exportbranche → ganze Volkswirtschaft betroffen`},
-{k:['gebuehr','steuer','kreuzfahrt','abgabe'],a:`Reisende zahlen mit.
-- Übernachtungssteuer 800 ISK/Einheit seit 1.1.2025 (≈ 5 €)
-- Kreuzfahrt 2.500 ISK/Passagier/Tag (≈ 17 €)
-- Naturstätten-Gebühr: Entwurf Herbst 2026, ab 2027`},
-{k:['lenkung','akureyri','umlenken','besser verteilen'],a:`Besucher in andere Regionen lenken.
-- Werbung für Akureyri statt Hotspots (EU-Studie 2018)
-- Förderung, Verkehrszuschüsse, Werbung für unbekannte Ziele
-⚠️ Belastet bisher ruhige Gebiete`},
-{k:['myvatn','mywatn','mivatn'],a:`Am Mývatn ist der Druck am größten.
-- 77 % der Einwohner: zu viele Touristen
-- Südisland 42 %, Hauptstadt 30 % (Sæþórsdóttir/Hall/Wendt)`},
-{k:['fazit','zusammenfass','zusammengefasst'],a:`Tourismus hat Island in allen drei Bereichen tiefgreifend verändert.
-- Natur: Grundlage und am stärksten belastet
-- Wirtschaft: fast 9 % BIP, größte Exportbranche
-- Gesellschaft: Wohnungsmarkt, aber Mehrheit positiv
-- Kern: Verteilung + Abhängigkeit
-💬 „Entscheidend ist, dass der Tourismus die Natur, von der er lebt, nicht selbst zerstört.“`},
-{k:['einwohner','wie viele menschen','bevoelkerungszahl'],a:`Rund 389.000 Einwohner (1.1.2025).
-- 2025: 2,27 Mio. ausländische Passagiere in Keflavík
-- Fast 6-mal so viele wie Einwohner`},
-{k:['wichtigste quelle','beste quelle','zentrale quelle'],a:`Sæþórsdóttir/Hall/Wendt 2020 + Hagstofa Íslands.
-- Studie stützt die These (Overtourism nur stellenweise)
-- Hagstofa: amtliche Rohdaten für fast alle Zahlen`},
-{k:['vorgehen','gearbeitet','schreibprozess','zeitplan','wie sind sie vorgegangen'],a:`Erst Quellen prüfen, dann schreiben, dann kürzen.
-- Gliederung 12.10.; Kap. 4 zuerst fertig, dann Kap. 1, 3, 5, Fazit
-- Jede Webquelle mit Screenshot belegt
-- Feedback eingearbeitet, gekürzt, Grafiken überarbeitet`},
-{k:['strategie','leitbild','2030 strategie','politik'],a:`Strategie bis 2030: Vorreiter bei Nachhaltigkeit.
-- „All regions should enjoy the benefits of tourism, all year round“
-- Balance Nutzung/Schutz
-- Aktionsplan: 1,2 Mrd. ISK bis 2030 (OECD)`}
-];
+Teil A: Gedächtnis zum Projekt
+Eckdaten
+•
+•
+•
+•
+•
+•
 
-const NUM = {eins:'1',ein:'1',zwei:'2',drei:'3',vier:'4',fuenf:'5',sechs:'6',sieben:'7',acht:'8',neun:'9',zehn:'10'};
-function norm(s) {
-  s = ' ' + String(s).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/þ/g,'th').replace(/ð/g,'d').replace(/æ/g,'ae')
-    .normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ') + ' ';
-  s = s.replace(/ (abbildung|abb|kapitel|fussnote) (eins|ein|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn) /g, (m,a,b) => ' ' + a + ' ' + NUM[b] + ' ');
-  return s;
-}
-const QW = [' was ',' warum ',' wieso ',' weshalb ',' wie ',' welche',' wo ',' wann ',' wer ',' inwiefern ',' woher ',' wozu ',' weswegen ',' koennen sie',' koenntest',' kannst du',' erklaer',' erlaeuter',' beschreib',' nennen sie',' nenn ',' erzaehl',' begruend',' bewert',' stellen sie',' gehen sie',' halten sie',' sagen sie',' zeigen sie',' fassen sie',' haben sie',' sind sie',' gibt es',' wuerden sie',' wuerdest',' was ist',' warum haben',' kennen sie',' kennst du',' wissen sie',' weisst du',' stehen sie',' meinen sie',' denken sie',' glauben sie',' ist es',' hast du',' koennten sie',' muss',' sollte'];
-const ANS = [' ich ',' also ',' weil ',' genau ',' ja ',' nein ',' ok ',' okay ',' meine ',' mein ',' zum einen ',' erstens ',' das liegt ',' in meiner '];
-function classify(raw) {
-  const n = norm(raw), head = ' ' + n.trim().split(' ').slice(0, 8).join(' ') + ' ';
-  const q = QW.some(w => head.includes(w));
-  const a = ANS.some(w => head.startsWith(w));
-  let best = null, sc = 0;
-  for (const c of C) { let s = 0; for (const k of c.k) if (n.includes(k)) s += k.length > 6 ? 2 : 1; if (s > sc) { sc = s; best = c; } }
-  if (q && !a) return { type: 'q', card: sc ? best : null };
-  if (q && a && sc >= 2) return { type: 'q', card: best };
-  return { type: 'a' };
-}
+Hallertau-Gymnasium Wolnzach, Leitfach Geografie, Rahmenthema „Inseln der
+Erde“, Kursleiterin Frau Köster
+Forschungsfrage: „Wie verändert der Tourismus die Natur, Gesellschaft und
+Wirtschaft Islands, und welche Herausforderungen entstehen daraus?“
+Motivation: Faszination für Islands Landschaft und das Zusammenspiel von Natur,
+Klima und Mensch (Vulkane, Gletscher); viele natur- und gesellschaftsbezogene
+Themen; Freude an Geografie; viele verlässliche Quellen
+Abgabe 09.11.2026, keine Änderungen danach; Prüfungsgespräch 07.12.2026 (5–7
+Min. freier Vortrag mit Selbstkritik, danach 20 Min. Gespräch)
+Prüfungen vor Abgabe: alle Belege verifiziert; GPTZero 1 %, plagiarismdetector 0 %,
+PlagAware 2,98 % (betroffener Satz danach umformuliert)
+Wahrscheinliche Nachfragen laut Lehrkraft-Simulation: Verteilung vs. unberührte
+Gebiete und welche Maßnahme zuerst; Alter der Airbnb- und Einstellungsdaten;
+Position Wasserkraft vs. Tourismus; Butler-Modell; Bankquelle vs. Rohdaten;
+Seitenzahlen Lerner/Venzke; warum der Energiekonflikt unter Natur steht
+
+Absprachen und Arbeitsweise (gespeicherte Notizen)
+•
+•
+•
+•
+•
+•
+•
+
+Kapitel 4 (Gesellschaft und Wirtschaft) ist überarbeitet und vom Nutzer gelesen und
+abgenommen (11.10.2026)
+Erinnerung für Kapitel 5: den Íslandsbanki-Artikel „New pillars for export growth“
+(wirtschaftliche Diversifizierung, neue Exportbranchen) als Quelle vorstellen, wenn
+Kapitel 5 bearbeitet wird
+Abbildung 1 zeigt den Zeitraum 2010–2025, passend zu den Zahlen im Text (ältere
+Notiz; in der finalen Fassung ist Abb. 1 das Klimadiagramm, der BIP-Verlauf 2010–
+2025 ist Abb. 5)
+Jóhannesson/Huijbens-Artikel gestrichen (nicht frei einsehbar); Eyjafjallajökull-Satz
+gestrichen
+Venzke/Steinecke als Amazon-Kindle-E-Book gekauft (Okt. 2026); das E-Book hat
+keine Seitenzahlen, daher wird es nach Kapiteln zitiert (z. B. „Kap. 6.5“)
+Kapitel 1 aktualisiert und Kapitel 3 (mit freigegebenen Quellen und Strokkur-Foto)
+geschrieben (19.10.2026); Fazit (ohne Fußnoten) geschrieben und abgenommen
+Alle Diagramme in der Bildunterschrift als KI-erstellt kennzeichnen
+
+•
+•
+•
+•
+•
+•
+•
+•
+•
+•
+•
+•
+•
+•
+
+Quellenbelege (Screenshots aller Webquellen mit Link) aktuell halten;
+Literaturverzeichnis und Fußnoten bei geänderten Links mitziehen
+Absprache mit der Lehrerin: Fokus auf Kapitel 4 (Priorität 1) und Kapitel 5
+(Priorität 2, konkreter auf Zukunftsperspektiven und Lösungen); Kapitel 3 kürzer;
+Ziel ca. 10–12 reine Textseiten
+Gliederung (12.10.2026): Kap. 2 und 3 je zwei Unterkapitel; Kap. 5 = 5.1 Zentrale
+Herausforderungen, 5.2 Lösungsansätze, 5.3 Zukunftsperspektiven und Bewertung
+Laut Lehrerin bewusst keine Einleitung
+Foto für 3.1: „Tourists around Strokkur.JPG“ (Wikimedia Commons, CC0, Ypsilon
+from Finland)
+Kapitel 1 nur minimal geändert (Lehrerin kannte es): echte Fußnoten, Kurzbelege
+mit „Vgl.“, „Dieses Kapitel“ statt „Diese Arbeit“, Geysir-Erklärung präzisiert
+Direkte Zitate immer im exakten Originalwortlaut, englische Quellen englisch
+Feedback der Lehrerin (Okt. 2026): Arbeit viel zu lang, kürzen; Wertungen nur im
+Fazit; manche Passagen besser mit Karten oder Diagrammen
+Kürzungsziel: ca. 10 reine Textseiten; verbleibender Text gleich oder sehr ähnlich
+KI-Kennzeichnung laut Lehrerin (Nov. 2026): Angabe bei den Grafiken; Claude ins
+Literaturverzeichnis; Satz zur KI-Nutzung in die Erklärung am Ende
+KI-Angabe (09.11.2026): Erklärung und Literaturverzeichnis nennen Claude für die
+Grafiken sowie die Prüfung von Rechtschreibung und Grammatik
+Grafiken nach der Kritik der Lehrerin: deutsch, mit Achsenbeschriftungen, ohne
+englischen Titel/Logo, Quelle in die Fußnote
+Arbeitsweise: Quellen erst vorstellen und freigeben lassen; bei Unsicherheit
+nachfragen; Qualität vor Tempo; auf Plagiat und KI-Klang prüfen
+Finaler Abgabe-Ordner: DesktopSeminararbeit Jona Bartenbach (Word, PDF,
+Quellenbelege)
+
+Teil B: Die komplette Arbeit (Volltext inkl. Fußnoten,
+Literaturverzeichnis und Erklärung)
+Hinweis: Text aus der finalen PDF extrahiert; Abbildungen sind nur als Bildunterschrift
+enthalten.
+Hallertau-Gymnasium Wolnzach
+Abiturjahrgang 2025/2027
+SEMINARARBEIT
+Rahmenthema des Wissenschaftspropädeutischen Seminars:
+„Inseln der Erde“
+Leitfach: Geografie
+Thema der Arbeit:
+
+Tourismus auf Island
+Verfasser/in der Seminararbeit:
+Jona Bartenbach
+Kursleiter/in:
+Frau Köster
+Abgabetermin:
+Dienstag, 10.11.2026
+Prüfungsgespräch am:
+__________________
+Bewertung
+Punkte
+Punkte
+schriftliche Arbeit
+x2
+Prüfungsgespräch
+x1
+Summe:
+Gesamtleistung
+nach § 29 Abs. 6 GSO = Summe multipliziert mit ⅔ (gerundet):
+Datum
+Unterschrift der Kursleiterin bzw. des Kursleiters
+Inhaltsverzeichnis
+1
+2
+3
+4
+5
+6
+Geographische Grundlagen Islands……………………………………………………….3
+1.1
+
+Lage Islands und naturräumliche Besonderheiten…………………………….3
+1.2
+Klima und Landschaftsformen……………………………………………………….3
+1.3
+Bedeutung der Natur für den Tourismus…………………………………………4
+Entwicklung des Tourismus in Island……………………………………………………..5
+2.1
+Anfänge und Aufstieg zum Reiseziel……………………………………………….5
+2.2
+Tourismusboom im 21. Jahrhundert und seine Ursachen…………………..5
+Auswirkungen des Tourismus auf die Natur……………………………………………7
+3.1
+Belastung der Natur durch Besucher und Infrastruktur……………………..7
+3.2
+Konflikte zwischen Nutzung und Schutz………………………………………….9
+Auswirkungen des Tourismus auf Gesellschaft und Wirtschaft………………..11
+4.1
+Wirtschaftliche Bedeutung des Tourismus……………………………………..11
+4.2
+Auswirkungen auf die Bevölkerung……………………………………………….13
+4.3
+Regionale Unterschiede………………………………………………………………15
+Herausforderungen und Zukunftsperspektiven……………………………………..16
+5.1
+Zentrale Herausforderungen………………………………………………………..16
+5.2
+Lösungsansätze…………………………………………………………………………. 17
+5.3
+Zukunftsperspektiven…………………………………………………………………18
+Fazit……………………………………………………………………………………………….. 20
+
+Literaturverzeichnis………………………………………………………………………………….22
+Erklärung zur Seminararbeit………………………………………………………………………27
+3
+1 Geographische Grundlagen Islands
+Island ist die größte Vulkaninsel Europas. An der Insel lässt sich gut zeigen, wie
+geologische Prozesse und das Klima zusammenwirken und so eine einzigartige
+Naturlandschaft entstehen lassen.
+1.1 Lage Islands und naturräumliche
+Besonderheiten
+Geographisch liegt Island im Nordatlantik, rund 290 km von Grönland und 970 km
+von Norwegen entfernt.1 Der nördliche Polarkreis verläuft durch die Insel Grímsey,
+etwa 41 km nördlich der Hauptinsel.2 Island umfasst eine Fläche von etwa 103.000
+km².3 Die Insel ist geologisch hochaktiv, da sie sich direkt auf dem
+Mittelatlantischen Rücken befindet, wo die Nordamerikanische und die Eurasische
+Platte mit einer Geschwindigkeit von etwa ein bis zweieinhalb Zentimetern pro
+Jahr auseinanderdriften.4 Durch diese Lage gibt es auf der Insel viel Vulkanismus
+und eine starke geothermische Aktivität, die das Landschaftsbild deutlich prägen.
+Typisch für Island sind zahlreiche Vulkane, die sich etwa 30 aktiven
+Vulkansystemen zuordnen lassen.5 Dazu kommen Geysire, also heiße Quellen, die
+in Abständen Wasser ausstoßen, und weite Lavafelder. Gerade sie ziehen viele
+Besucher an.
+1.2 Klima und Landschaftsformen
+Trotz seiner nördlichen Lage ist das Klima Islands vergleichsweise mild, was primär
+auf den Einfluss des Nordatlantikstroms (Golfstrom) zurückzuführen ist. Es ist stark
+ozeanisch geprägt, mit kühlen Sommern und relativ milden, aber windreichen
+Wintern (vgl. Abbildung 1).6 Die Landschaftsformen sind ein Resultat des ständigen
+Konflikts zwischen vulkanischer Aufbauarbeit und glazialer Erosion. Rund 11 % der
+1
+Vgl. Hagstofa Íslands 2012.
+Vgl. Venzke/Steinecke 2025, Kap. 1.1.
+3
+Vgl. Hagstofa Íslands 2012.
+4
+Vgl. Venzke/Steinecke 2025, Kap. 1.1.
+5
+Vgl. Thordarson/Höskuldsson 2008, S. 198.
+6
+Vgl. Venzke/Steinecke 2025, Kap. 1.1.
+2
+4
+Insel sind von Gletschern bedeckt, wobei der Vatnajökull als größter
+Plateaugletscher Europas hervorsticht.7
+
+Abbildung 1: Klimadiagramm der Messstation Reykjavík, Mittelwerte 1991–2020 (erstellt
+mit
+Claude, Opus 5.5)8
+1.3 Bedeutung der Natur für den Tourismus
+Die Natur ist die primäre Ressource des isländischen Tourismussektors. Für die
+meisten Gäste ist sie der wichtigste Grund, nach Island zu reisen. 9 Der Tourismus
+hat sich zu einem wichtigen Wirtschaftsfaktor entwickelt, bei dem die Natur den
+wichtigsten Grund darstellt, warum die Insel pro Jahr ca. 2,2–2,3 Millionen
+Besucher zählt.10 Gleichzeitig macht die starke Abhängigkeit vom Naturtourismus
+den Schutz dieser Landschaften besonders wichtig.
+7
+Vgl. Venzke/Steinecke 2025, Kap. 1.1.
+Eigene Berechnung und Darstellung nach Veðurstofa Íslands 2026.
+9
+Vgl. Ferðamálastofa 2024.
+10
+Vgl. Venzke/Steinecke 2025, Kap. 6.5.
+8
+5
+2 Entwicklung des Tourismus in Island
+2.1 Anfänge und Aufstieg zum Reiseziel
+Wegen seiner Lage im Nordatlantik war Island lange nur schwer zu erreichen. Die
+Verbindung nach Europa beschränkte sich auf unregelmäßige Schiffsfahrten. Das
+änderte sich erst 1945, als die ersten internationalen Passagierflüge aufgenommen
+wurden.11 Lange blieb der Tourismus aber gering. 12 Wie sich die Besucherzahlen
+seitdem entwickelt haben, zeigt Abbildung 2.
+Abbildung 2: Ausländische Besucher in Island 1949–2025 (erstellt mit Claude, Opus 5.5) 13
+2.2 Tourismusboom im 21. Jahrhundert und seine
+Ursachen
+Nach 2010 beschleunigte sich das Wachstum stark. Während die Zahl der Besucher
+seit 1950 im Durchschnitt um etwa 10 % pro Jahr gestiegen war, wuchs sie nun um
+rund 22 % jährlich. 2018 kamen bereits 2,3 Mio. ausländische Gäste, bevor die Zahl
+2019 erstmals seit der Finanzkrise zurückging, und zwar um 14,1 %.14
+11
+Vgl. Sæþórsdóttir/Hall/Wendt 2020, S. 7.
+Vgl. Lerner 2015, S. 9.
+13
+Eigene Darstellung nach Ferðamálastofa o. J. Für 1960 nennt die Quelle 1.280 Besucher. Da
+es sich
+dabei offensichtlich um einen Tippfehler handelt, wird der Wert nicht dargestellt.
+
+14
+Vgl. Sæþórsdóttir/Hall/Wendt 2020, S. 7.
+12
+6
+Als Auslöser des Booms gelten vor allem zwei Ereignisse. Durch die Finanzkrise von
+2008 verlor die isländische Krone stark an Wert, sodass Reisen nach Island
+günstiger wurden. Zwei Jahre später brach der Vulkan Eyjafjallajökull aus und legte
+den Flugverkehr in ganz Europa lahm. Die Werbekampagne „Inspired by Iceland“
+nutzte die weltweite Aufmerksamkeit, um das Land als sicheres und attraktives
+Reiseziel darzustellen.15 In den Medien werden außerdem soziale Netzwerke wie
+Instagram, die Fernsehserie „Game of Thrones“, günstige Flüge und das StopoverProgramm
+der Fluggesellschaft Icelandair als Gründe für den großen Andrang
+genannt.16 Sæþórsdóttir, Hall und Wendt weisen jedoch darauf hin, dass es für den
+Einfluss von sozialen Medien und Filmen kaum empirische Belege gibt.
+Befragungen zeigen vielmehr, dass die Besucher vor allem von der Natur des
+Landes angezogen werden.17 Das bestätigt auch eine Befragung der isländischen
+Tourismusbehörde aus dem Jahr 2023. Für 90,2 % der ausländischen Gäste hatte
+die Natur in hohem Maße Einfluss auf die Entscheidung, nach Island zu reisen,
+Filme und Dokumentationen dagegen nur für 9,4 %.18
+15
+Vgl. Sæþórsdóttir/Hall/Wendt 2020, S. 7 f.
+Vgl. ebd., S. 14 f.
+17
+Vgl. ebd., S. 17.
+18
+Vgl. Ferðamálastofa 2024.
+16
+7
+3 Auswirkungen des Tourismus auf die Natur
+3.1 Belastung der Natur durch Besucher und
+Infrastruktur
+Die Natur Islands reagiert sehr empfindlich auf Besucher. Wegen der kurzen
+Vegetationszeit, des kalten Klimas und des starken Vulkanismus sind die
+Ökosysteme leicht zu stören.19 In einem Feldversuch im Nationalpark Þingvellir und
+im Naturreservat Fjallabak im Hochland wurden Moos und Moosheide schon
+durch wenige Tritte geschädigt und erholten sich nur langsam, im Hochland noch
+langsamer als im Tiefland.20 Bereits eine kleine Lücke in der Pflanzendecke kann
+ausreichen, damit Wind und abfließendes Wasser den Boden immer weiter
+abtragen.21 Vor allem an beliebten Aussichtspunkten und auf stark genutzten
+Wanderwegen entstehen so Trampelpfade, auf denen die Vegetation für viele
+Jahre verschwindet. Ähnliche Schäden verursacht das verbotene Fahren abseits
+der Pisten im Hochland.22
+
+Besonders deutlich wird die Belastung an den bekanntesten Sehenswürdigkeiten
+(vgl. Abbildung 3). Bei einer Befragung an sieben Naturattraktionen bemerkten die
+Besucher zwar insgesamt nur wenige Schäden, am häufigsten aber erodierte
+Fußwege, und zwar vor allem am Geysir. 23 Im Sommer fanden dort 36 % der
+Befragten, dass zu viele Touristen vor Ort waren (vgl. Abbildung 4).24
+19
+Vgl. Runnström u. a. 2019, S. 2.
+Vgl. ebd., S. 9, 12 f.
+21
+Vgl. ebd., S. 14.
+22
+Vgl. Venzke/Steinecke 2025, Kap. 6.5.
+23
+Vgl. Sæþórsdóttir/Hall/Stefánsson 2019, S. 11.
+24
+Vgl. ebd., S. 13.
+20
+8
+Abbildung 3: Anteil der Regionen Islands an den Übernachtungen ausländischer Gäste
+2025 und
+Lage bekannter Naturattraktionen (erstellt mit Claude, Opus 5.5)25
+Einige Gebiete musste die isländische Umweltbehörde deshalb zeitweise sperren,
+vor allem in Tauperioden.26 Ein bekanntes Beispiel ist die Schlucht Fjaðrárgljúfur in
+Südisland. Nach einem Musikvideo von Justin Bieber wurde sie 2015 plötzlich zu
+einem beliebten Fotomotiv und musste wegen des großen Andrangs mehrfach
+geschlossen werden.27 Hinzu kommen große Mengen an Müll und Abwasser, mit
+denen viele kleine Kläranlagen auf dem Land bereits ausgelastet sind.28 Gleichzeitig
+wurde die Infrastruktur für die wachsende Zahl an Gästen stark ausgebaut. Neue
+Straßen, Parkplätze, Wanderwege, Aussichtspunkte und Hotels verändern das
+Landschaftsbild dauerhaft.29
+25
+Eigene Darstellung und Berechnung nach Hagstofa Íslands 2026e. Erfasst sind nur
+registrierte
+Unterkünfte. Kartengrundlage: Natural Earth o. J.; Lage der Orte: OpenStreetMap o. J.
+26
+Vgl. Sæþórsdóttir/Hall/Wendt 2020, S. 17.
+27
+Vgl. Venzke/Steinecke 2025, Kap. 6.5.
+28
+Vgl. ebd.
+
+29
+Vgl. ebd.
+9
+Abbildung 4: Besucher am Geysir Strokkur im Haukadalur kurz nach einem Ausbruch
+(August
+2014)30
+3.2 Konflikte zwischen Nutzung und Schutz
+Da viele bekannte Naturattraktionen auf privatem Land liegen, wehren sich
+manche Grundbesitzer gegen die hohen Besucherzahlen. Seit 2010 kam es immer
+wieder zu Blockaden von Zufahrten, inzwischen werden an vielen Parkplätzen
+hohe Gebühren verlangt, die zum Teil an die Landbesitzer gehen.31 Seit 2015 ist es
+außerdem verboten, mit Auto oder Wohnmobil außerhalb von Campingplätzen zu
+übernachten, sofern der Grundstückseigentümer dies nicht schriftlich erlaubt.
+Anders als in den übrigen nordischen Ländern ist das Jedermannsrecht in diesem
+Punkt also eingeschränkt.32
+Ein weiterer Konflikt besteht zwischen Tourismus und Energiegewinnung im
+Hochland. Die meisten befragten Tourismusunternehmen halten Kraftwerke und
+Naturtourismus für kaum vereinbar, weil Kraftwerksbauten die Landschaft
+30
+Ypsilon from Finland 2014, Wikimedia Commons, Lizenz CC0 1.0.
+Vgl. Venzke/Steinecke 2025, Kap. 6.5.
+32
+Vgl. ebd.
+31
+10
+verschandeln und das Naturerlebnis der Gäste beeinträchtigen. 33 Aus Sicht der
+Branche ist die Infrastruktur der Energiegewinnung im Hochland sogar die größte
+Gefahr für einen Tourismus, der auf unberührter Natur beruht.34
+Um die Natur zu schützen, richtete Island Nationalparks ein. Der 2008 gegründete
+Vatnajökull-Nationalpark ist heute über 14.200 km² groß und gehört seit 2019 zum
+UNESCO-Weltnaturerbe.35 Ein Gesetzentwurf aus dem Jahr 2020, der das gesamte
+zentrale Hochland zum Nationalpark machen sollte, scheiterte dagegen im
+Parlament,
+unter
+anderem
+am
+Grundeigentümern und Industrie.36
+33
+
+Vgl. Sæþórsdóttir/Hall 2019, S. 14.
+Vgl. ebd., S. 21.
+35
+Vgl. Venzke/Steinecke 2025, Kap. 6.6.
+36
+Vgl. ebd.
+34
+Widerstand
+von
+Tourismusverbänden,
+11
+4 Auswirkungen des Tourismus auf
+Gesellschaft und Wirtschaft
+4.1 Wirtschaftliche Bedeutung des Tourismus
+Der Tourismus zählt heute zu den wichtigsten Wirtschaftszweigen Islands. Über
+Jahrzehnte beruhten die Exporterlöse des Landes vor allem auf dem Fischfang und
+später zusätzlich auf der Aluminiumherstellung. Einen deutlichen Schub erhielt der
+Tourismus nach der Finanzkrise 2008: Mit dem Zusammenbruch der Banken verlor
+die isländische Krone stark an Wert, und der Tourismus entwickelte sich zu einer
+der Branchen mit dem stärksten Wachstum.37 Lerner weist darauf hin, dass der
+Tourismus im Jahr 2013 erstmals 28,6 % des Exporteinkommens aus Waren und
+Dienstleistungen ausmachte und damit sowohl den Fischfang als auch die
+Metallindustrie hinter sich ließ.38 Diese Entwicklung hat sich seitdem fortgesetzt.
+2023 erzielte der Tourismus Exporterlöse von rund 598 Mrd. ISK und damit fast ein
+Drittel aller isländischen Exporterlöse. Meeresprodukte kamen im selben Jahr auf
+18,3 %, Aluminium auf 17,6 %.39
+Wie groß die Bedeutung des Tourismus inzwischen ist, lässt sich am
+TourismusSatellitenkonto des isländischen Statistikamts Hagstofa Íslands ablesen.
+Demnach
+trug der Tourismus im Jahr 2025 direkt 8,8 % zum Bruttoinlandsprodukt bei, nach
+8,2 % im Jahr 2024.40 Den größten Einzelposten bilden die Beherbergungsbetriebe
+mit etwa 2,6 % des BIP. Auch für den Arbeitsmarkt ist der Tourismus wichtig: 2025
+entfielen rund 30,5 Mio. Arbeitsstunden und damit etwa 9,5 % aller geleisteten
+Stunden direkt auf ihn.41
+Abbildung 5 zeigt, wie sich der Anteil des Tourismus am BIP seit 2010 entwickelt
+hat. Im Jahr 2020 brach er infolge der Covid-19-Pandemie auf 2,9 % ein. 42
+37
+Vgl. Lerner 2015, S. 8.
+Vgl. ebd.
+39
+Vgl. Bentsson 2024.
+
+40
+Vgl. Hagstofa Íslands 2026a.
+41
+Vgl. ebd.
+42
+Vgl. Hagstofa Íslands 2026b.
+38
+12
+Abbildung 5: Direkter Anteil des Tourismus am Bruttoinlandsprodukt Islands 2010–2025
+(erstellt
+mit Claude, Opus 5.5)43
+Gerade der Einbruch im Jahr 2020 zeigt, wie anfällig eine Volkswirtschaft ist, die
+stark von einer einzelnen Branche abhängt. Innerhalb eines Jahres sank der Beitrag
+des Tourismus zum BIP um mehr als fünf Prozentpunkte. Die Zahl der
+Arbeitsstunden im Tourismus halbierte sich nahezu, von rund 31,7 Mio. im Jahr
+2019 auf 16,1 Mio. im Jahr 2020. 44 Da der Tourismus zugleich die größte
+Exportbranche des Landes ist, trifft ein solcher Rückgang nicht nur Hotels und
+Reiseveranstalter, sondern die Einnahmen der gesamten Volkswirtschaft.45
+Hinzu kommt, dass der Tourismus in Island stark von der Jahreszeit abhängt. Dies
+zeigen die Passagierzahlen des Flughafens Keflavík, über den fast alle
+ausländischen Besucher ins Land kommen. Im August 2025 wurden dort rund
+313.000 ausländische Passagiere gezählt, im Dezember dagegen nur etwa 120.000.
+Auf die beiden Monate Juli und August entfielen zusammen gut 27 % der rund 2,27
+Mio. ausländischen Passagiere des ganzen Jahres. 46 Lerner beschreibt, dass das
+kleine Land mit seiner begrenzten Infrastruktur deshalb vor allem in den
+Sommermonaten stark belastet wird.47
+43
+Eigene Darstellung nach Hagstofa Íslands 2026b. *2025: vorläufige Schätzung.
+Vgl. Hagstofa Íslands 2026b; eigene Berechnung.
+45
+Vgl. Bentsson 2024.
+46
+Vgl. Ferðamálastofa o. J.; Hagstofa Íslands 2026c; eigene Berechnung.
+47
+Vgl. Lerner 2015, S. 9 f.
+44
+13
+4.2 Auswirkungen auf die Bevölkerung
+Die Zunahme des Tourismus wirkt sich nicht nur auf die Wirtschaft aus, sondern
+auch auf den Alltag der Bevölkerung. Am 1. Januar 2025 lebten in Island rund
+389.000 Menschen.48 Im selben Jahr wurden am Flughafen Keflavík etwa 2,27 Mio.
+
+ausländische Passagiere gezählt, also fast sechsmal so viele, wie das Land
+Einwohner hat.49 Am deutlichsten spürbar sind die Folgen in der Hauptstadtregion,
+in der sich ein großer Teil der Unterkünfte und touristischen Dienstleistungen
+konzentriert.
+Ein zentrales Problem ist der Wohnungsmarkt. Mit dem Tourismusboom wurden
+immer mehr Wohnungen über Plattformen wie Airbnb kurzfristig an Reisende
+vermietet. Wie Abbildung 6 zeigt, stieg die Zahl der Airbnb-Angebote in der
+Hauptstadtregion von 2.032 im Januar 2016 auf 4.154 im Januar 2018 und hat sich
+damit in nur zwei Jahren etwa verdoppelt.50
+Abbildung 6: Anzahl der Airbnb-Angebote in der Hauptstadtregion Reykjavík 2016–2018
+(erstellt
+mit Claude, Opus 5.5)51
+Diese Angebote verteilen sich nicht gleichmäßig über die Stadt. Rund 60 % von
+ihnen lagen 2018 in den zentralen Postleitzahlbezirken 101, 105 und 107. In
+einzelnen Bereichen der Innenstadt, etwa rund um den alten Hafen, waren laut der
+48
+Vgl. Hagstofa Íslands 2026d.
+Vgl. Hagstofa Íslands 2026c; eigene Berechnung.
+50
+Vgl. Mermet 2019, S. 28.
+51
+Eigene Darstellung nach Mermet 2019, S. 28.
+49
+14
+Geographin Anne-Cécile Mermet sogar 50 bis 70 % der Wohnungen auf Airbnb
+gelistet.52 Laut Mermet erhöht sich dadurch vor allem „the pressure on local real
+estate in the city centre“.53
+Diese Entwicklung wirkt sich auch auf die Preise aus. Zwei Ökonomen der
+isländischen Zentralbank schätzen in einem Arbeitspapier, dass das Wachstum von
+Airbnb die realen Hauspreise zwischen Ende 2014 und 2017 um etwa 2 % pro Jahr
+erhöht hat.54 Betroffen sind vor allem kleine Wohnungen mit einem Zimmer, die
+gerade für junge Menschen beim Einstieg in den Wohnungsmarkt gefragt sind. 55
+Mermet beschreibt außerdem, dass manche Mieter ausziehen mussten, weil ihre
+Vermieter die Wohnung lieber an Touristen vermieteten, teilweise auch nur für die
+Sommermonate. Die Studie zeigt aber auch, dass einige Einheimische durch die
+Vermietung eines Zimmers ihre eigene finanzielle Lage verbessern konnten.56
+Trotz dieser Belastungen stehen die meisten Isländerinnen und Isländer dem
+Tourismus weiterhin positiv gegenüber. In einer landesweiten Befragung des
+Icelandic Tourism Research Centre aus dem Jahr 2019 bezeichneten die Befragten
+den Tourismus als wirtschaftlich wichtige Branche und gaben an, dass Touristen die
+Gesellschaft in vielerlei Hinsicht bereichern. Nur 8 % fühlten sich in ihrem Alltag
+durch Touristen gestört. Wer allerdings bereits den Eindruck hatte, dass zu viele
+Touristen in seinen Wohnort kommen, äußerte sich kritischer.57
+
+4.3 Regionale Unterschiede
+Die Auswirkungen des Tourismus verteilen sich sehr ungleich über das Land. Lerner
+betont, dass Island meist als eine einzige Destination wahrgenommen wird,
+„obwohl die Magnete sich in bestimmten Landesteilen konzentrieren“. 58 Die
+Übernachtungsstatistik bestätigt das: Im Jahr 2025 entfielen 40,1 % aller
+Übernachtungen ausländischer Gäste in registrierten Unterkünften auf die
+Hauptstadtregion und weitere 30,0 % auf den Süden, in dem auch die
+52
+Vgl. Mermet 2019, S. 1 und S. 12.
+Mermet 2019, S. 21.
+54
+Vgl. Elíasson/Ragnarsson 2018, S. 17.
+55
+Vgl. Mermet 2019, S. 29.
+56
+Vgl. ebd., S. 1.
+57
+Vgl. Rannsóknamiðstöð ferðamála 2020.
+58
+Lerner 2015, S. 8.
+53
+15
+Sehenswürdigkeiten des sogenannten „Golden Circle“ liegen. Die Westfjorde
+kamen dagegen nur auf 1,9 % und der Nordwesten auf 1,7 % (vgl. Abbildung 3).59
+Lerner beschreibt außerdem ein Grundproblem des isländischen Naturtourismus:
+Steigende Besucherzahlen machen den Ausbau von Infrastruktur und
+Dienstleistungen notwendig. Gerade dieser Ausbau lässt die Landschaft aber
+weniger unberührt wirken, obwohl genau diese Unberührtheit die Besucher
+anzieht.60 Auch die OECD bezeichnet die ungleiche Verteilung der Besucher im Jahr
+2026 als eine zentrale Aufgabe für Island. Manche Orte gelten zeitweise als
+überfüllt, „while others would benefit from increased visitation“.61
+Die isländische Tourismuspolitik versucht, dieser Entwicklung mit einer
+langfristigen Strategie zu begegnen. Das Leitbild für den Tourismus bis 2030 sieht
+vor, dass Island bei nachhaltiger Entwicklung eine Vorreiterrolle einnimmt und der
+Tourismus die Lebensqualität der Einwohner verbessert. Ausdrücklich heißt es
+darin: „All regions should enjoy the benefits of tourism, all year round“.62 Beim Bau
+neuer Infrastruktur soll außerdem ein Gleichgewicht zwischen der Nutzung und
+dem Schutz der Natur gewahrt werden.63 Für die Umsetzung des dazugehörigen
+Aktionsplans sind laut OECD bis 2030 rund 1,2 Mrd. ISK aus dem Staatshaushalt
+vorgesehen.64
+59
+Vgl. Hagstofa Íslands 2026e; eigene Berechnung.
+Vgl. Lerner 2015, S. 11.
+
+61
+OECD 2026.
+62
+Ferðamálastofa 2020, S. 6.
+63
+Vgl. ebd., S. 8.
+64
+Vgl. OECD 2026.
+60
+16
+5 Herausforderungen und
+Zukunftsperspektiven
+5.1 Zentrale Herausforderungen
+In der Diskussion über die Belastungen durch den Tourismus fällt häufig der Begriff
+Overtourism. Eine Studie im Auftrag des Europäischen Parlaments spricht dann
+von Overtourism, wenn der Tourismus an bestimmten Orten und zu bestimmten
+Zeiten mehr Belastung verursacht, als Natur, Bevölkerung, Wirtschaft und Politik
+dort tragen können.65
+Sæþórsdóttir, Hall und Wendt beschreiben den isländischen Tourismus als stark
+saisonal, da die meisten Gäste im Sommer kommen. Entsprechend unterschiedlich
+fällt die Wahrnehmung der Einwohner aus. In den von ihnen ausgewerteten
+Befragungen hielten im Sommer etwa 27 bis 30 % die Zahl der Touristen für eher
+hoch oder zu hoch, im Winter waren es nur 3 bis 7 %. Auch zwischen den Regionen
+gibt es große Unterschiede: Am Mývatn waren rund 77 % der Einwohner der
+Meinung, es gebe etwas zu viele oder viel zu viele Touristen, in Südisland 42 % und
+in der Hauptstadtregion 30 %.66 Viele andere Landesteile waren dagegen den
+größten Teil des Jahres überhaupt nicht von Overtourism betroffen und wollten
+sogar mehr Besucher anziehen. Die Autoren sprechen hier von „undertourism“. 67
+Abbildung 7 macht die zeitliche Konzentration anhand der in Kapitel 4.1 genannten
+Passagierzahlen sichtbar.
+65
+Vgl. Peeters u. a. 2018, S. 22.
+Vgl. Sæþórsdóttir/Hall/Wendt 2020, S. 8.
+67
+Vgl. ebd., S. 18.
+66
+17
+Abbildung 7: Ausländische Passagiere am Flughafen Keflavík nach Monaten 2025 (erstellt
+mit
+Claude, Opus 5.5)68
+
+Die zweite große Herausforderung betrifft die Wirtschaft. Von Mitte 2025 bis Mitte
+2026 erzielte der Tourismus Exporterlöse von 635 Mrd. ISK. Das waren 60 % aller
+Exporterlöse aus Dienstleistungen.69 Hjálmarsdóttir und Óskarsson sehen in dieser
+Abhängigkeit eine Schwäche, weil sie Island anfällig für Krisen von außen macht.
+Sie halten deshalb eine nachhaltigere Wachstumsstrategie und eine breitere
+Aufstellung der Wirtschaft für notwendig.70
+5.2 Lösungsansätze
+Um viel besuchte Orte zu entlasten, setzt Island zunächst auf deren Ausbau und
+Schutz. Seit 2011 gibt es dafür den Tourist Site Protection Fund, einen staatlichen
+Fonds für touristische Orte. Mit seinem Geld sollen Natur und Bauwerke an
+Sehenswürdigkeiten in öffentlichem Besitz oder in Schutzgebieten erhalten und
+geschützt werden.71 Im Jahr 2025 standen dem Fonds 523 Mio. ISK zur Verfügung.
+Zusätzlich hat jede der sieben Regionen Islands einen eigenen Managementplan.72
+Bezahlt werden solche Maßnahmen zum Teil von den Reisenden selbst. Seit dem 1.
+Januar 2025 beträgt die Übernachtungssteuer für Hotels und Gästehäuser 800 ISK
+68
+Eigene Darstellung nach Hagstofa Íslands 2026c.
+Vgl. Bentsson 2026.
+70
+Vgl. Hjálmarsdóttir/Óskarsson 2025, S. 9.
+71
+Vgl. Peeters u. a. 2018, S. 206.
+72
+Vgl. OECD 2026.
+69
+18
+pro Übernachtungseinheit. Für Kreuzfahrtschiffe auf internationalen Fahrten fällt
+außerdem eine Infrastrukturgebühr von 2.500 ISK pro Passagier an, und zwar für
+jeden angefangenen Tag, den das Schiff im isländischen Zollgebiet verbringt. 73
+Weitere Einnahmen soll eine neue Gebühr an öffentlichen Naturstätten bringen.
+Ein Gesetzentwurf wird für Herbst 2026 erwartet, eingeführt werden soll die
+Gebühr 2027.74 Hjálmarsdóttir und Óskarsson empfehlen, die Höhe einer solchen
+Gebühr an die Jahreszeit und an die Empfindlichkeit eines Ortes anzupassen.75
+Ein weiterer Ansatz ist, die Besucher räumlich besser zu verteilen. Die EU-Studie
+von 2018 beschreibt, dass Island den Schwerpunkt seiner Werbung damals von
+den meistbesuchten Sehenswürdigkeiten weg verlagerte. Stattdessen wurde zum
+Beispiel die Stadt Akureyri im Norden beworben, um überlastete Gebiete zu
+entlasten.76 Hjálmarsdóttir und Óskarsson schlagen vor, weniger bekannte Ziele
+gezielt durch Fördergelder, Zuschüsse für den Verkehr und Werbung zu stärken.77
+Um die wirtschaftliche Abhängigkeit zu verringern, empfehlen dieselben Autoren,
+andere Branchen wie Technologie, grüne Energie und nachhaltige Fischerei zu
+stärken.78 Eine solche Entwicklung zeichnet sich bereits ab. Bentsson erwartet,
+dass die Exporte in Zukunft vor allem durch Rechenzentren, durch andere auf
+
+geistigem Eigentum beruhende Branchen wie die Pharmaindustrie und durch
+Fischzucht an Land wachsen werden.79
+5.3 Zukunftsperspektiven
+Wie sich der Tourismus in Island weiterentwickelt, ist offen. Laut Hjálmarsdóttir
+und Óskarsson rechnete Ferðamálastofa, die isländische Tourismusbehörde,
+Anfang 2025 noch mit einem Anstieg auf etwa 3,2 Mio. ausländische Gäste bis
+2030.80 Inzwischen fällt die Prognose deutlich vorsichtiger aus. Das aktuelle Modell
+der Behörde geht für 2026 von 2,22 Mio. ausländischen Gästen aus, also von
+73
+Vgl. Skatturinn o. J.
+Vgl. OECD 2026.
+75
+Vgl. Hjálmarsdóttir/Óskarsson 2025, S. 14.
+76
+Vgl. Peeters u. a. 2018, S. 206.
+77
+Vgl. Hjálmarsdóttir/Óskarsson 2025, S. 14.
+78
+Vgl. ebd.
+79
+Vgl. Bentsson 2026.
+80
+Vgl. Hjálmarsdóttir/Óskarsson 2025, S. 2.
+74
+19
+einem Rückgang um 2,2 % gegenüber 2025. Auch für 2027 und 2028 wird mit
+einem leichten Rückgang gerechnet.81 Laut einer Analyse vom September 2026 lag
+die Zahl der Ausländer, die über Keflavík ausreisten, seit Jahresbeginn tatsächlich
+rund 1 % unter dem Vorjahr. Als einen Grund nennt Bentsson, dass nach der Pleite
+der Fluggesellschaft Play weniger Sitzplätze in Flugzeugen zur Verfügung stehen. 82
+Außerdem stellt er fest: „Iceland’s novelty as a travel destination seems to be
+wearing off“.83
+Ob die Maßnahmen wirken, lässt sich nur beurteilen, wenn die Belastung
+regelmäßig gemessen wird. Hjálmarsdóttir und Óskarsson fordern deshalb ein
+landesweites System zur Überwachung der Nachhaltigkeit mit klaren
+Kennzahlen.84
+81
+Vgl. OECD 2026.
+Vgl. Bentsson 2026.
+83
+Ebd.
+84
+
+Vgl. Hjálmarsdóttir/Óskarsson 2025, S. 15.
+82
+20
+6 Fazit
+Die Forschungsfrage, wie der Tourismus die Natur, die Gesellschaft und die
+Wirtschaft Islands verändert und welche Herausforderungen daraus entstehen,
+lässt sich nach dieser Arbeit so beantworten: Der Tourismus hat Island innerhalb
+weniger Jahre in allen drei Bereichen tiefgreifend verändert. Grundlage des Booms
+ist die besondere Natur der Insel, die für die meisten Gäste der wichtigste Grund
+für ihre Reise ist (vgl. Kapitel 2.2).
+Gerade diese Natur wird durch den Tourismus aber auch am stärksten belastet.
+Trampelpfade und verbotenes Fahren abseits der Pisten schädigen die
+empfindliche Vegetation und lösen Erosion aus. Neue Straßen, Parkplätze und
+Hotels verändern das Landschaftsbild, und an bekannten Orten wie dem Geysir
+oder der Schlucht Fjaðrárgljúfur kommt es zu Überfüllung und Sperrungen. Hinzu
+kommen Konflikte mit Grundbesitzern und mit der Energiegewinnung im
+Hochland, die zeigen, wie schwer sich Schutz und Nutzung der Natur in Island
+vereinbaren lassen (vgl. Kapitel 3).
+Wirtschaftlich ist der Tourismus mit fast 9 % des BIP und als größte Exportbranche
+inzwischen unverzichtbar. Für die Bevölkerung schafft er viele Arbeitsplätze,
+verschärft aber vor allem in Reykjavík die Lage auf dem Wohnungsmarkt. Trotzdem
+steht die Mehrheit der Isländerinnen und Isländer dem Tourismus bisher
+überwiegend positiv gegenüber (vgl. Kapitel 4).
+Die größten Herausforderungen ergeben sich daraus, dass sich die Besucher auf
+wenige Orte und wenige Sommermonate konzentrieren und dass Island
+wirtschaftlich stark von ihnen abhängt. Wie riskant diese Abhängigkeit ist, hat der
+Einbruch im Jahr 2020 gezeigt. Wie auch Sæþórsdóttir, Hall und Wendt zeigen, hat
+Island also weniger ein allgemeines Problem mit zu vielen Touristen als ein
+Problem mit ihrer Verteilung (vgl. Kapitel 5.1). Sinnvoll erscheinen deshalb gezielte
+Maßnahmen wie Gebühren an Naturstätten, eine bessere Lenkung der Besucher
+und der Schutz besonders empfindlicher Gebiete, ergänzt durch den Ausbau
+anderer Wirtschaftszweige. Allerdings bringen auch diese Maßnahmen
+21
+Zielkonflikte mit sich: Zusätzliche Abgaben verteuern Reisen nach Island, und eine
+bessere Verteilung der Besucher belastet bisher kaum berührte Gebiete. Neue
+Branchen wie Rechenzentren können die Abhängigkeit vom Tourismus zwar nicht
+beseitigen, aber verringern. Entscheidend wird sein, ob es Island gelingt, den
+Tourismus so zu steuern, dass er die Natur, von der er lebt, nicht selbst zerstört.
+22
+Literaturverzeichnis
+Anthropic: Claude (KI-Chatbot), Version Opus 5.5, https://claude.ai, genutzt 2026
+zur Erstellung der Abbildungen 1–3 und 5–7 sowie zur Prüfung von
+
+Rechtschreibung und Grammatik.
+Bentsson, J. B.: Surge in services export revenues, Íslandsbanki, 23.02.2024,
+https://islandsbanki.is/en/news/surge-in-services-export-revenues,
+abgerufen am 11.10.2026.
+Bentsson, J. B.: The solar eclipse had limited impact on tourist traffic,
+Íslandsbanki, 11.09.2026, https://www.islandsbanki.is/en/news/the-solareclipse-hadlimited-impact-on-tourist-traffic, abgerufen am 12.10.2026.
+Elíasson, L. / Ragnarsson, Ö. P.: Short-term renting of residential apartments.
+Effects of Airbnb in the Icelandic housing market, Working Paper No. 76,
+Reykjavík, Central Bank of Iceland, 2018,
+https://cb.is/library/news-andpublications/publications/working-papers/WP%2076.pdf,
+abgerufen am
+11.10.2026.
+Ferðamálastofa (Icelandic Tourist Board): International visitors to Iceland 2023 –
+Profile, travel behaviour and perspective. Survey results, Reykjavík, 2024,
+https://www.ferdamalastofa.is/en/recearch-and-statistics/visitor-surveys/
+international-visitors-to-iceland-2023, abgerufen am 12.10.2026.
+Ferðamálastofa (Icelandic Tourist Board): Leading in Sustainable Development –
+Icelandic Tourism 2030. Policy framework until 2030, Reykjavík, 2020,
+https://www.ferdamalastofa.is/static/files/ferdamalastofa/Misc/leading-insustainabledevelopment_icelandic-tourism-2030.pdf, abgerufen am
+11.10.2026.
+Ferðamálastofa (Icelandic Tourist Board): Numbers of foreign visitors, o. J.,
+https://www.ferdamalastofa.is/en/recearch-and-statistics/numbers-offoreign-visitors,
+abgerufen am 27.10.2026.
+23
+Hagstofa Íslands (Statistics Iceland) 2012: Several geographical data (Tabelle
+UMH01001), Stand: 28.02.2012,
+https://px.hagstofa.is/pxen/pxweb/en/Umhverfi/Umhverfi__1_natturufar__
+1_landlysing/UMH01001.px, abgerufen am 27.10.2026.
+Hagstofa Íslands (Statistics Iceland) 2026a: Tourism’s direct contribution to GDP
+increases, Pressemitteilung vom 26.05.2026,
+https://statice.is/publications/news-archive/economy/tourism-satelliteaccounts-2025/,
+abgerufen am 11.10.2026.
+Hagstofa Íslands (Statistics Iceland) 2026b: Main aggregated results 2009–2025
+(Tabelle SAM08008), Stand: 26.05.2026,
+https://px.hagstofa.is/pxen/pxweb/en/Efnahagur/Efnahagur__thjodhagsreik
+ningar__ferdathjonustureikningar__ferdathjonustureikningar/SAM08008.px,
+abgerufen am 11.10.2026.
+Hagstofa Íslands (Statistics Iceland) 2026c: Passengers through Keflavik airport by
+citizenship and month 2002–2026 (Tabelle SAM02001), Stand: 30.09.2026,
+https://px.hagstofa.is/pxen/pxweb/en/Atvinnuvegir/Atvinnuvegir__ferdathjo
+nusta__ferdaidnadurhagvisar/SAM02001.px, abgerufen am 11.10.2026.
+Hagstofa Íslands (Statistics Iceland) 2026d: Population – key figures 1703–2026
+(Tabelle MAN00000), Stand: 12.03.2026,
+
+https://px.hagstofa.is/pxen/pxweb/en/Ibuar/Ibuar__mannfjoldi__1_yfirlit__
+yfirlit_mannfjolda/MAN00000.px, abgerufen am 11.10.2026.
+Hagstofa Íslands (Statistics Iceland) 2026e: Overnight stays and arrivals in all
+types of registered accommodation 1998– (Tabelle SAM01601), Stand:
+30.09.2026,
+https://px.hagstofa.is/pxen/pxweb/en/Atvinnuvegir/Atvinnuvegir__ferdathjo
+nusta__gisting__3_allartegundirgististada/SAM01601.px, abgerufen am
+11.10.2026.
+Hjálmarsdóttir, H. B. / Óskarsson, G. K.: Navigating Growth and Sustainability:
+Analysing the Economic Impact of Tourism in Iceland, in: Tourism and
+24
+Hospitality, 6. Jg., 2025, Nr. 2, Art. 119, S. 1–17,
+https://www.mdpi.com/2673-5768/6/2/119, abgerufen am 12.10.2026.
+Lerner, M.: Von der ödesten und traurigsten Gegend zur Insel der Träume.
+Islandreisebücher im touristischen Kontext (Münchner Nordistische Studien,
+Bd. 22), München, Herbert Utz Verlag, 2015. Leseprobe:
+https://www.utzverlag.de/assets/pdf/44483dbl.pdf, abgerufen am
+12.10.2026.
+Mermet, A.-C.: The ‘Airbnbfication’ of the Icelandic capital. Towards an
+assessment of the socio-spatial impacts of Airbnb in the Reykjavik capital
+area, Reykjavík, Ferðamálastofa, 2019,
+https://www.ferdamalastofa.is/static/files/ferdamalastofa/kannanir/
+skyrslur/airbnb-heild2.pdf, abgerufen am 11.10.2026.
+Natural Earth: Admin 1 – States, Provinces (Maßstab 1:10 Mio.), o. J.,
+https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10madmin-1states-provinces/, abgerufen am 27.10.2026.
+OECD: OECD Tourism Trends and Policies 2026 – Iceland, Paris, OECD Publishing,
+2026, https://www.oecd.org/en/publications/oecd-tourism-trends-andpolicies2026_3fd3cd75-en/full-report/iceland_a50f14f0.html, abgerufen am
+12.10.2026.
+OpenStreetMap: Nominatim-Ortssuche (Daten © OpenStreetMap-Mitwirkende,
+Lizenz ODbL), o. J., https://nominatim.openstreetmap.org, abgerufen am
+27.10.2026.
+Peeters, P. / Gössling, S. / Klijs, J. u. a.: Research for TRAN Committee –
+Overtourism: impact and possible policy responses, Brüssel, Europäisches
+Parlament, 2018,
+https://www.europarl.europa.eu/RegData/etudes/STUD/2018/629184/IPOL
+_STU(2018)629184_EN.pdf, abgerufen am 12.10.2026.
+Rannsóknamiðstöð ferðamála (Icelandic Tourism Research Centre): New report
+about the residents’ attitudes of tourism in Iceland, 03.09.2020,
+25
+https://rmf.is/en/moya/news/new-report-about-the-residents-attitudes-oftourism-iniceland, abgerufen am 11.10.2026.
+Runnström, M. C. / Ólafsdóttir, R. / Blanke, J. / Berlin, B.: Image Analysis to
+
+Monitor Experimental Trampling and Vegetation Recovery in Icelandic Plant
+Communities, in: Environments, 6. Jg., 2019, Nr. 9, Art. 99, S. 1–17,
+https://doi.org/10.3390/environments6090099, abgerufen am 19.10.2026.
+Sæþórsdóttir, A. D. / Hall, C. M.: Contested Development Paths and Rural
+Communities: Sustainable Energy or Sustainable Tourism in Iceland?, in:
+Sustainability, 11. Jg., 2019, Nr. 13, Art. 3642, S. 1–27,
+https://www.mdpi.com/2071-1050/11/13/3642, abgerufen am 19.10.2026.
+Sæþórsdóttir, A. D. / Hall, C. M. / Stefánsson, Þ.: Senses by Seasons: Tourists’
+Perceptions Depending on Seasonality in Popular Nature Destinations in
+Iceland, in: Sustainability, 11. Jg., 2019, Nr. 11, Art. 3059, S. 1–18,
+https://www.mdpi.com/2071-1050/11/11/3059, abgerufen am 19.10.2026.
+Sæþórsdóttir, A. D. / Hall, C. M. / Wendt, M.: Overtourism in Iceland: Fantasy or
+Reality?, in: Sustainability, 12. Jg., 2020, Nr. 18, Art. 7375, S. 1–25,
+https://www.mdpi.com/2071-1050/12/18/7375, abgerufen am 12.10.2026.
+Skatturinn (Iceland Revenue and Customs): Lodging tax, o. J.,
+https://www.skatturinn.is/english/companies/tax-issues/lodging-tax/,
+abgerufen am 12.10.2026.
+Thordarson, T. / Höskuldsson, Á.: Postglacial volcanism in Iceland, in: Jökull, Nr.
+58, 2008, S. 197–228,
+https://jokull.jorfi.is/articles/jokull2008.58/jokull2008.58.197.pdf, abgerufen
+am 19.10.2026.
+Veðurstofa Íslands (Icelandic Meteorological Office): Mánaðarmeðaltöl fyrir stöð
+1 – Reykjavík (Monatsmittelwerte der Messstation Reykjavík), Reykjavík,
+2026,
+https://www.vedur.is/Medaltalstoflur-txt/Stod_001_Reykjavik.ManMedal.txt
+, abgerufen am 19.10.2026.
+26
+Venzke, J. F. / Steinecke, K.: Umweltgeschichte Islands, Berlin/Heidelberg,
+Springer Spektrum, 2025, E-Book (Kindle-Ausgabe), e-ISBN 978-3-662-712795,
+https://doi.org/10.1007/978-3-662-71279-5. Die E-Book-Ausgabe hat
+keine Seitenzählung, daher wird nach Kapiteln zitiert.
+Ypsilon from Finland: Tourists around Strokkur (Foto vom 09.08.2014), Wikimedia
+Commons, Lizenz CC0 1.0,
+https://commons.wikimedia.org/wiki/File:Tourists_around_Strokkur.JPG,
+abgerufen am 19.10.2026.
+27
+Erklärung zur Seminararbeit
+Ich erkläre hiermit, dass ich die Seminararbeit ohne fremde Hilfe angefertigt und
+nur die im Literaturverzeichnis angeführten Quellen und Hilfsmittel benützt habe.
+Insbesondere versichere ich, dass ich alle wörtlichen und sinngemäßen
+Übernahmen aus anderen Werken als solche kenntlich gemacht habe.
+Bei der Anfertigung der vorliegenden Arbeit habe ich den Chatbot Claude (Version
+Opus 5.5, Anbieter: Anthropic) verwendet, um die Diagramme und die Karte
+(Abbildungen 1–3 und 5–7) zu erstellen, sowie meine Rechtschreibung und
+
+Grammatik zu prüfen. Nach dem Einsatz habe ich die generierten Ergebnisse
+jeweils vollumfänglich geprüft und, soweit erforderlich, überarbeitet.
+Ich versichere die lückenlose Einhaltung der erlernten wissenschaftlichen
+Standards und übernehme die volle Verantwortung für die gesamte vorliegende
+Arbeit.
+_________________________
+_________________________
+(Wohnort), den (Datum)
+(Unterschrift)
+
+Teil C: Prüfungsvorbereitung
+C1 Vortrag (Sprechtext, ca. 6 Min.)
+Reihenfolge der Ausdrucke: Abb. 2 → 3 → 4 → 5 → 7 → 6
+0:00 · Einstieg
+Island hat rund 389.000 Einwohner, also weniger als Nürnberg. Trotzdem wurden 2025
+allein am Flughafen Keflavík etwa 2,27 Millionen ausländische Passagiere gezählt, fast
+sechsmal so viele, wie das Land Einwohner hat. Was macht so viel Tourismus mit einer
+kleinen Insel?
+0:30 · Forschungsfrage und Aufbau
+Meine Forschungsfrage lautet: Wie verändert der Tourismus die Natur, Gesellschaft und
+Wirtschaft Islands, und welche Herausforderungen entstehen daraus? Ich gehe kurz auf die
+Grundlagen und den Boom ein, dann auf die drei Bereiche, und am Ende auf Lösungen und
+mein Ergebnis.
+1:00 · Grundlagen
+Island liegt direkt auf dem Mittelatlantischen Rücken, wo die Nordamerikanische und die
+Eurasische Platte auseinanderdriften. Deshalb gibt es Vulkane, Geysire und Lavafelder,
+dazu sind rund 11 % der Insel vergletschert. Genau diese Natur ist der Grund, warum die
+Leute kommen: Bei 90,2 % der Gäste hatte sie großen Einfluss auf die Reiseentscheidung,
+Filme nur bei 9,4 %.
+1:30 · Der Boom (Abb. 2 zeigen)
+Lange war Island kaum erreichbar, erst 1945 gab es internationale Passagierflüge. Hier
+sieht man: Bis etwa 2010 wuchs der Tourismus langsam, danach explodiert die Kurve, mit
+rund 22 % pro Jahr. 2018 kamen 2,3 Millionen Gäste. Auslöser waren vor allem die
+Finanzkrise 2008, durch die die Krone billig wurde, und der Ausbruch des Eyjafjallajökull
+
+2010, den Island mit der Kampagne „Inspired by Iceland“ als Werbung genutzt hat. Der
+Einbruch 2020 ist Corona.
+2:30 · Natur (Abb. 3, dann Foto Abb. 4)
+Die Natur reagiert sehr empfindlich: kurze Vegetationszeit, Kälte, lockere vulkanische
+Böden. In einem Feldversuch wurden Moose schon durch wenige Tritte geschädigt und
+erholten sich nur langsam. Aus kleinen Lücken entsteht Erosion, so entstehen
+Trampelpfade. Auf der Karte sieht man, wo sich alles ballt: an den bekannten Zielen im
+Süden und Südwesten. Am Geysir, hier auf dem Foto, fanden im Sommer 36 % der
+Befragten, dass zu viele Touristen da sind. Die Schlucht Fjaðrárgljúfur musste nach einem
+Musikvideo von Justin Bieber mehrfach gesperrt werden. Dazu kommen Konflikte:
+Grundbesitzer sperren Zufahrten oder verlangen Parkgebühren, und im Hochland stehen
+Tourismus und Wasserkraft gegeneinander.
+3:30 · Wirtschaft (Abb. 5, dann Abb. 7)
+Wirtschaftlich ist der Tourismus heute die größte Exportbranche, mit fast einem Drittel
+aller Exporterlöse, noch vor Fisch und Aluminium. 2025 trug er direkt 8,8 % zum BIP bei.
+Diese Abbildung zeigt aber auch das Risiko: 2020 fiel der Anteil durch Corona auf 2,9 %,
+und die Arbeitsstunden haben sich fast halbiert. Das zweite Problem ist die Saison: Im
+August kamen rund 313.000 ausländische Passagiere, im Dezember nur 120.000. Juli und
+August allein machen gut 27 % des Jahres aus.
+4:20 · Gesellschaft (Abb. 6)
+Für die Bevölkerung ist vor allem der Wohnungsmarkt betroffen. Die Airbnb-Angebote in
+der Hauptstadtregion haben sich zwischen 2016 und 2018 auf über 4.000 verdoppelt, 60 %
+davon im Zentrum. Laut einem Arbeitspapier der Zentralbank stiegen die Hauspreise
+dadurch um etwa 2 % pro Jahr zusätzlich, und manche Mieter mussten ausziehen.
+Trotzdem sehen die meisten Isländer den Tourismus positiv, nur 8 % fühlten sich im Alltag
+gestört.
+5:00 · Lösungen und mein Ergebnis
+Island reagiert mit einem Fonds für touristische Orte, einer Übernachtungssteuer, einer
+Gebühr für Kreuzfahrtpassagiere und ab 2027 einer Gebühr an Naturstätten. Außerdem
+sollen Besucher in andere Regionen gelenkt werden, und neue Branchen wie
+Rechenzentren sollen die Abhängigkeit verringern. Mein Ergebnis: Island hat weniger ein
+Problem mit zu vielen Touristen insgesamt, sondern mit ihrer Verteilung, auf wenige Orte
+und wenige Sommermonate. Am Mývatn finden 77 % der Einwohner, es gebe zu viele
+Touristen, andere Regionen wünschen sich mehr.
+5:45 · Selbstkritik
+Gut lief: Ich habe vor allem mit amtlicher Statistik und begutachteten Studien gearbeitet,
+die Diagramme aus den Rohdaten erstellt und jede Webquelle mit Screenshot belegt.
+
+Schwierig war: Die Arbeit war zuerst viel zu lang, ich musste stark kürzen. Dadurch ist der
+Teil zur Gesellschaft schmaler geworden, als ich wollte, und die Daten dazu sind von 2016
+bis 2019, also vor Corona. Eine eigene Erhebung habe ich nicht gemacht.
+Anders machen würde ich: früher mit der Quellensuche anfangen, eine kleine eigene
+Umfrage machen, zum Beispiel unter Island-Reisenden, und ein Modell wie den
+Lebenszyklus von Reisezielen nach Butler einbauen.
+Schlusssatz: Entscheidend wird sein, ob Island den Tourismus so steuert, dass er die Natur,
+von der er lebt, nicht selbst zerstört.
+
+C2 Stichwortkarten
+0:00 Einstieg: 389.000 Einwohner · 2,27 Mio. ausl. Passagiere · fast 6× · Frage ans
+Publikum
+0:30 Frage: Natur · Gesellschaft · Wirtschaft · Herausforderungen · Ablauf nennen
+1:00 Grundlagen: Mittelatl. Rücken · Vulkane, Geysire, 11 % Gletscher · Natur 90,2 %
+vs. Filme 9,4 %
+1:30 Boom – Abb. 2: 1945 erste Flüge · ab 2010 +22 %/Jahr · 2018: 2,3 Mio. · Finanzkrise
+2008 → Krone billig · Eyjafjallajökull 2010 + Inspired by Iceland · 2020 Corona
+2:30 Natur – Abb. 3/4: empfindlich: Kälte, kurze Vegetation · Feldversuch Moos →
+Trittschäden · Erosion, Trampelpfade · Geysir: 36 % zu voll · Fjaðrárgljúfur (Bieber)
+gesperrt · Grundbesitzer, Wasserkraft Hochland
+3:30 Wirtschaft – Abb. 5/7: größte Exportbranche, ~⅓ · 8,8 % BIP 2025 · 2020: 2,9 %,
+Arbeitsstd. halbiert · Aug 313.000 vs. Dez 120.000 · Juli+Aug = 27 %
+4:20 Gesellschaft – Abb. 6: Airbnb 2.032 → 4.154 · 60 % Zentrum · Hauspreise +2 %/Jahr ·
+Mieter verdrängt · nur 8 % gestört
+5:00 Lösungen + These: Fonds · Übernachtungssteuer · Kreuzfahrtgebühr · Naturgebühr
+2027 · Lenkung (Akureyri) · Rechenzentren · THESE: Verteilung, nicht Menge · Mývatn 77
+%
+5:45 Selbstkritik: + Statistik, Studien, eigene Diagramme, Belege · − gekürzt, Gesellschaft
+schmal, Daten 2016–19, keine Umfrage · → früher anfangen, Umfrage, Butler-Modell ·
+Schlusssatz Natur
+
+C3 Fragenkatalog mit Musterantworten
+(★ = Pflichtfrage, sehr wahrscheinlich)
+Aufbau und Gliederung
+1. ★ Warum haben Sie die Arbeit genau in dieser Reihenfolge aufgebaut?
+
+–
+
+2.
+
+Sie folgt der Forschungsfrage: erst die Grundlagen (Natur als Ressource),
+dann die Entwicklung (der Boom), dann die Auswirkungen, am Ende
+Herausforderungen und Lösungen.
+–
+Natur steht vor Gesellschaft und Wirtschaft, weil sie die Ursache für den
+Tourismus ist und zuerst belastet wird.
+–
+Also von Ursache über Wirkung zu Lösung, und das Fazit fasst die drei
+Bereiche zusammen.
+★ Warum gibt es keine Einleitung?
+–
+–
+
+3.
+
+Das haben wir so abgesprochen: Sie wollten bewusst keine Einleitung.
+Kapitel 1 übernimmt die Hinführung, und die Forschungsfrage wird im Fazit
+ausdrücklich beantwortet.
+Warum stehen Gesellschaft und Wirtschaft in einem gemeinsamen Kapitel?
+–
+
+4.
+
+Beides hängt eng zusammen: Arbeitsplätze, Einkommen und
+Wohnungsmarkt sind wirtschaftliche und gesellschaftliche Folgen zugleich, z.
+B. Airbnb.
+–
+Außerdem musste ich kürzen, ein gemeinsames Kapitel war übersichtlicher.
+–
+Kapitel 4 war laut unserer Absprache der Schwerpunkt.
+Wozu braucht es Kapitel 1 über die Geografie?
+–
+
+5.
+
+Ohne die Grundlagen versteht man nicht, warum die Leute kommen
+(Vulkane, Geysire, Gletscher) und warum die Natur so empfindlich ist (Kälte,
+kurze Vegetationszeit, vulkanische Böden).
+–
+Es ist die Basis für Kapitel 3.
+Warum stehen Ihre eigenen Bewertungen erst im Fazit?
+–
+
+6.
+
+Auch das war Ihre Vorgabe: im Hauptteil sachlich darstellen, werten erst im
+Fazit.
+–
+Dort beantworte ich die Forschungsfrage und nenne Zielkonflikte.
+★ Warum haben Sie das Thema gewählt?
+–
+–
+–
+
+Mich fasziniert die Landschaft und wie Natur, Klima und Menschen dort
+zusammenhängen.
+Der Tourismus verbindet Natur, Gesellschaft und Wirtschaft, also physische
+und Humangeografie.
+Es gibt viele verlässliche Daten (Statistikamt, Studien), damit kann man
+wissenschaftlich arbeiten.
+
+Quellen und Methode
+7. ★ Wie haben Sie Ihre Quellen ausgewählt?
+–
+
+Vorrang hatten amtliche Statistik (Hagstofa Íslands, Tourismusbehörde
+Ferðamálastofa) und begutachtete Fachartikel, z. B. aus der Zeitschrift
+Sustainability.
+
+–
+
+8.
+
+Dazu OECD, eine Studie für das EU-Parlament und ein aktuelles Fachbuch
+von Springer (2025).
+–
+Auf Aktualität geachtet (Daten bis 2025/26), bewusst keine Wikipedia oder
+Blogs. Jede Webquelle habe ich mit Screenshot belegt.
+★ Sie zitieren eine Bank (Íslandsbanki). Ist das eine seriöse Quelle?
+–
+
+9.
+
+Es ist eine Analyse des Chefökonomen einer Bank, also keine
+wissenschaftliche Studie, und eine Bank kann Interessen haben.
+–
+Ich habe sie genommen, weil sie die aktuellste Einordnung für 2026 hatte
+(Exporterlöse, Rückgang, Pleite von Play).
+–
+Die Zahlen habe ich mit den amtlichen Daten von Hagstofa abgeglichen, sie
+passen.
+Lerner ist ein literaturwissenschaftliches Buch. Warum nutzen Sie es für
+Wirtschaftszahlen?
+–
+
+Lerner fasst die Tourismusentwicklung gut zusammen und beschreibt das
+Grundproblem: Ausbau zerstört die Unberührtheit, die die Gäste anzieht.
+–
+Die Zahl 28,6 % für 2013 ist ein historischer Wert. Im Nachhinein wäre die
+Originalstatistik besser gewesen. Das wäre ein Punkt für meine Selbstkritik.
+10. Warum zitieren Sie Venzke/Steinecke ohne Seitenzahlen?
+•
+Ich hatte das Buch als Kindle-E-Book, das hat keine Seitenzahlen.
+•
+Deshalb zitiere ich nach Kapiteln und habe das im Literaturverzeichnis vermerkt.
+11. ★ Warum sprechen Sie von „Passagieren“ und nicht von Touristen?
+•
+Die Statistik vom Flughafen Keflavík zählt ausländische Passagiere nach
+Staatsangehörigkeit, darunter auch Ausländer, die in Island leben oder dort
+arbeiten.
+•
+Fast alle Gäste kommen über Keflavík, deshalb ist das eine gute Annäherung, aber
+nicht exakt die Zahl der Touristen. Deshalb das vorsichtige Wort.
+12. ★ Wie sind die Grafiken entstanden? Welche Rolle hatte die KI?
+•
+Die Daten habe ich aus den Statistiken genommen (z. B. Hagstofa, Wetterdienst), die
+Diagramme und die Karte habe ich mit Claude erstellen lassen und die Werte selbst
+mit der Quelle verglichen.
+•
+Das steht in jeder Bildunterschrift und in der Erklärung.
+•
+Wichtig: ehrlich und konkret beschreiben, wofür du Claude genutzt hast. Laut ihr ist
+KI als Hilfsmittel erlaubt und erwünscht; entscheidend ist, dass du jeden Satz selbst
+erklären kannst.
+13. Welche eigenen Berechnungen stecken in der Arbeit?
+•
+Klimadiagramm: Monatsmittel 1991–2020 aus den Rohdaten des Wetterdienstes.
+•
+Saison: Juli + August = 615.021 von 2.267.638 Passagieren, also gut 27 %.
+•
+Regionen: Anteile an 8,55 Mio. Übernachtungen (Hauptstadt 40,1 %).
+•
+Verhältnis Passagiere zu Einwohnern: 2,27 Mio. / 389.000 ≈ 5,8.
+14. In Fußnote 13 schreiben Sie von einem Tippfehler in der Quelle. Woher
+wissen Sie das?
+
+•
+
+Für 1960 steht dort 1.280 Besucher. Das passt nicht zu den Nachbarjahren und zur
+angegebenen Wachstumsrate, plausibel wären etwa 12.800.
+•
+Ich habe den Wert deshalb nicht dargestellt und das offen in der Fußnote erklärt,
+statt ihn stillschweigend zu ändern.
+15. ★ Ihre Daten zur Gesellschaft sind von 2016 bis 2019. Sind die noch
+aussagekräftig?
+•
+Das ist eine echte Grenze meiner Arbeit. Es waren die besten frei verfügbaren
+Studien (Mermet, Zentralbank, Einwohnerbefragung).
+•
+Sie sind vor Corona entstanden. Die Grundprobleme (Wohnraum im Zentrum,
+Konzentration) bestehen aber weiter, die Besucherzahlen sind heute ähnlich hoch
+wie 2018.
+•
+Mit mehr Zeit hätte ich eine eigene Umfrage gemacht.
+Grundlagen und Boom (Kap. 1–2)
+16. Warum ist Island geologisch so aktiv?
+•
+Island liegt auf dem Mittelatlantischen Rücken, einer divergenten Plattengrenze:
+Nordamerikanische und Eurasische Platte driften 1 bis 2,5 cm pro Jahr auseinander.
+•
+Zusätzlich liegt ein Hotspot (Mantelplume) unter der Insel. Ergebnis: rund 30 aktive
+Vulkansysteme, Geothermie, Geysire.
+17. ★ Erklären Sie das Klimadiagramm (Abb. 1).
+•
+Messstation Reykjavík, Mittel 1991–2020, Balken = Niederschlag, Linie =
+Temperatur.
+•
+Jahresmittel etwa 5 °C, wärmster Monat Juli knapp 12 °C, kältester Februar etwas
+über 0 °C.
+•
+Kaum Frost trotz der Lage am Polarkreis wegen des Nordatlantikstroms
+(Golfstrom): ozeanisches Klima, kühle Sommer, milde, nasse Winter, Niederschlag
+ganzjährig, viel Wind.
+18. Was ist ein Geysir?
+•
+Eine heiße Quelle, die in Abständen Wasser und Dampf ausstößt, weil sich Wasser
+im Untergrund über den Siedepunkt erhitzt und dann schlagartig verdampft.
+•
+Der Strokkur auf dem Foto bricht alle paar Minuten aus, der Große Geysir hat dem
+Phänomen den Namen gegeben.
+19. ★ Warum gab es nach 2010 einen Boom?
+•
+Finanzkrise 2008: Die Krone verlor stark an Wert, Reisen nach Island wurden billig.
+•
+Ausbruch des Eyjafjallajökull 2010: weltweite Aufmerksamkeit, die Island mit der
+Kampagne „Inspired by Iceland“ genutzt hat.
+•
+Oft genannt werden auch Instagram, Game of Thrones, Billigflüge und das StopoverProgramm von Icelandair. Laut Sæþórsdóttir u. a. gibt es dafür aber kaum Belege,
+entscheidend ist die Natur (90,2 %).
+20. Erklären Sie Abb. 2.
+•
+Ausländische Besucher 1949–2025 nach Daten der Tourismusbehörde.
+•
+Jahrzehntelang langsames Wachstum (im Schnitt ca. 10 % pro Jahr), ab 2010 steiler
+Anstieg (ca. 22 % pro Jahr) bis 2,3 Mio. 2018.
+
+•
+
+2019 Rückgang um 14,1 %, 2020 Einbruch durch Corona, danach Erholung auf das
+alte Niveau.
+
+Natur (Kap. 3)
+21. ★ Erklären Sie den Feldversuch von Runnström u. a.
+•
+Auf Testflächen im Nationalpark Þingvellir und im Hochland (Fjallabak) wurde
+gezielt unterschiedlich oft auf die Vegetation getreten und die Schäden per
+Bildauswertung gemessen.
+•
+Moos und Moosheide wurden schon durch wenige Tritte geschädigt und erholten
+sich nur langsam, im Hochland noch langsamer.
+•
+Folge: kleine Lücken → Wind und Wasser tragen den Boden ab → Trampelpfade und
+Erosion.
+22. Warum ist die Natur Islands besonders empfindlich?
+•
+Kurze Vegetationszeit und kaltes Klima, Pflanzen wachsen sehr langsam nach.
+•
+Junge, lockere vulkanische Böden werden leicht von Wind und Wasser abgetragen.
+•
+Dazu kommt das verbotene Fahren abseits der Pisten im Hochland.
+23. Was passierte in der Schlucht Fjaðrárgljúfur?
+•
+Nach einem Musikvideo von Justin Bieber 2015 wurde sie plötzlich ein beliebtes
+Fotomotiv.
+•
+Wegen des Andrangs musste sie mehrfach gesperrt werden. Ein Beispiel, wie schnell
+ein einzelner Ort überlastet wird.
+24. Was ist das Jedermannsrecht und was hat sich in Island geändert?
+•
+Das Recht, Natur frei zu betreten und dort zu übernachten, typisch für die
+nordischen Länder.
+•
+Seit 2015 ist in Island Übernachten mit Auto oder Wohnmobil außerhalb von
+Campingplätzen ohne Erlaubnis des Eigentümers verboten, also eine Einschränkung
+als Reaktion auf den Tourismus.
+25. ★ Tourismus oder Wasserkraft im Hochland: Was ist Ihre Position?
+•
+Die meisten Tourismusunternehmen halten Kraftwerke und Naturtourismus für
+kaum vereinbar, für sie ist das die größte Gefahr.
+•
+Eigene Position (frei formulieren), z. B.: Das unberührte Hochland ist für Island
+einzigartig und wirtschaftlich über den Tourismus wertvoll. Neue Großkraftwerke
+würde ich dort vermeiden und Energie eher dort ausbauen, wo schon Infrastruktur
+ist.
+•
+Gegenargument nennen: Island braucht Strom für Industrie und neue Branchen wie
+Rechenzentren. Deshalb Abwägung statt Verbot.
+26. Was ist mit dem Nationalpark im Hochland passiert?
+•
+Der Vatnajökull-Nationalpark wurde 2008 gegründet, ist über 14.200 km² groß und
+seit 2019 UNESCO-Weltnaturerbe.
+•
+Ein Gesetz von 2020, das das ganze zentrale Hochland zum Nationalpark machen
+sollte, scheiterte im Parlament, u. a. am Widerstand von Tourismusverbänden,
+Grundeigentümern und Industrie.
+
+Wirtschaft und Gesellschaft (Kap. 4)
+27. ★ Was ist ein Tourismus-Satellitenkonto?
+•
+Tourismus ist keine eigene Branche in der Wirtschaftsstatistik, er steckt in Hotels,
+Gastronomie, Verkehr, Handel usw.
+•
+Das Satellitenkonto rechnet den Anteil heraus, der durch Touristen entsteht. So
+kommt man auf den direkten Beitrag zum BIP: 8,8 % im Jahr 2025.
+•
+„Direkt“ heißt: ohne indirekte Effekte, z. B. bei Zulieferern.
+28. ★ Erklären Sie Abb. 5.
+•
+Direkter Anteil des Tourismus am BIP 2010–2025, Daten Hagstofa.
+•
+Anstieg von gut 3 % auf rund 8 % bis 2018/19, Einbruch 2020 auf 2,9 % durch
+Corona, dann Erholung auf 8,8 % 2025.
+•
+Aussage: Der Tourismus ist wichtig, aber anfällig. Die Wirtschaft hängt stark an
+einer Branche.
+29. Wie wichtig ist der Tourismus für den Export?
+•
+2013 erstmals vor Fischfang und Metallindustrie (28,6 % der Exporterlöse).
+•
+2023: 598 Mrd. ISK, fast ein Drittel aller Exporterlöse; Meeresprodukte 18,3 %,
+Aluminium 17,6 %.
+•
+Mitte 2025 bis Mitte 2026: 635 Mrd. ISK, 60 % der Dienstleistungsexporte.
+30. ★ Erklären Sie Abb. 7 und das Problem der Saisonalität.
+•
+Ausländische Passagiere in Keflavík pro Monat 2025.
+•
+Spitze im August (ca. 313.000), Tief im Dezember (ca. 120.000); Juli und August
+zusammen gut 27 % des Jahres.
+•
+Folge: Infrastruktur, Natur und Personal sind im Sommer überlastet, im Winter fehlt
+Auslastung und viele Jobs sind nur saisonal.
+31. ★ Wie wirkt sich Airbnb auf Reykjavík aus?
+•
+Angebote in der Hauptstadtregion: 2.032 (2016) → 4.154 (2018), etwa verdoppelt
+(Abb. 6).
+•
+60 % in den Postleitzahlen 101, 105, 107; am alten Hafen waren 50–70 % der
+Wohnungen gelistet.
+•
+Zentralbank: reale Hauspreise rund 2 % pro Jahr höher, vor allem kleine
+Wohnungen für junge Leute. Manche Mieter wurden verdrängt, andere verdienen
+durch Vermietung dazu.
+32. Wenn der Wohnungsmarkt so leidet, warum sind die Isländer trotzdem
+positiv eingestellt?
+•
+In der Befragung von 2019 sehen sie den Tourismus als wirtschaftlich wichtig und
+als Bereicherung, nur 8 % fühlten sich im Alltag gestört.
+•
+Wer bereits zu viele Touristen im Wohnort erlebt, ist kritischer, also hängt es stark
+vom Ort ab. Das passt zu meiner These der ungleichen Verteilung.
+33. Was ist der Golden Circle?
+•
+Die bekannteste Rundtour im Südwesten: Nationalpark Þingvellir, das Geysir-Gebiet
+mit Strokkur und der Wasserfall Gullfoss.
+
+•
+
+Als Tagesausflug von Reykjavík aus erreichbar, deshalb ballen sich dort die
+Besucher (Süden 30 % der Übernachtungen).
+34. Was meint Lerner mit dem „Grundproblem“ des Naturtourismus?
+•
+Mehr Besucher erfordern mehr Straßen, Parkplätze, Hotels.
+•
+Genau dieser Ausbau macht die Landschaft weniger unberührt, obwohl die
+Unberührtheit der Grund ist, warum die Leute kommen. Der Tourismus gefährdet
+also seine eigene Grundlage.
+Herausforderungen, Lösungen, Zukunft (Kap. 5)
+35. ★ Was ist Overtourism? Gibt es den in Island?
+•
+Laut der Studie für das EU-Parlament (Peeters u. a. 2018): Der Tourismus
+verursacht an bestimmten Orten und Zeiten mehr Belastung, als Natur,
+Bevölkerung, Wirtschaft und Politik tragen können.
+•
+In Island nur stellenweise und saisonal: Mývatn 77 % „zu viele“, Südisland 42 %,
+Hauptstadt 30 %; im Winter halten nur 3–7 % die Zahl für zu hoch.
+•
+Viele Regionen haben eher „undertourism“ und wünschen sich mehr Besucher.
+36. ★ Was bedeutet Ihre These „Verteilungsproblem statt Mengenproblem“?
+•
+Räumlich: 40,1 % der Übernachtungen in der Hauptstadtregion, 30,0 % im Süden,
+Westfjorde nur 1,9 %, Nordwesten 1,7 % (Abb. 3).
+•
+Zeitlich: Konzentration auf Juli und August (Abb. 7).
+•
+Also nicht weniger Touristen insgesamt, sondern bessere Verteilung auf Orte und
+Jahreszeiten. Die These deckt sich mit Sæþórsdóttir, Hall und Wendt.
+37. Welche Maßnahmen ergreift Island?
+•
+Tourist Site Protection Fund seit 2011 (2025: 523 Mio. ISK) für Schutz und Ausbau
+von Sehenswürdigkeiten.
+•
+Übernachtungssteuer 800 ISK pro Einheit (seit 2025), Kreuzfahrtgebühr 2.500 ISK
+pro Passagier und Tag, geplante Gebühr an Naturstätten ab 2027.
+•
+Lenkung, z. B. Werbung für Akureyri im Norden; Managementpläne für alle sieben
+Regionen; Strategie 2030.
+38. ★ Welche Maßnahme würden Sie als erstes umsetzen und warum?
+•
+Vorschlag: die Gebühr an Naturstätten, gestaffelt nach Saison und Empfindlichkeit
+des Ortes (wie von Hjálmarsdóttir/Óskarsson empfohlen).
+•
+Begründung: Sie lenkt Besucher in ruhigere Zeiten und Orte und bringt Geld für
+Wege, Toiletten und Schutz.
+•
+Nachteil offen nennen: Reisen werden teurer, und Lenkung belastet bisher ruhige
+Gebiete. Deshalb dort vorher Infrastruktur und Schutz planen.
+39. Welche Zielkonflikte sehen Sie bei den Lösungen?
+•
+Abgaben verteuern Reisen und können Gäste abschrecken, obwohl Island
+wirtschaftlich von ihnen abhängt.
+•
+Bessere Verteilung schützt die Hotspots, belastet aber unberührte Regionen.
+•
+Ausbau von Infrastruktur entschärft Probleme, mindert aber die Unberührtheit
+(Lerner).
+40. Wie kann Island unabhängiger vom Tourismus werden?
+
+•
+
+Andere Branchen stärken: Technologie, grüne Energie, nachhaltige Fischerei
+(Hjálmarsdóttir/Óskarsson).
+•
+Bentsson erwartet Wachstum durch Rechenzentren (günstiger erneuerbarer Strom,
+kühles Klima), Pharma und Fischzucht an Land.
+•
+Das verringert die Abhängigkeit, beseitigt sie aber nicht.
+41. ★ Wie geht es mit dem Tourismus in Island weiter?
+•
+Anfang 2025 rechnete die Tourismusbehörde noch mit 3,2 Mio. Gästen bis 2030.
+•
+Inzwischen vorsichtiger: 2026 erwartet sie 2,22 Mio., also −2,2 %, auch 2027/28
+leicht rückläufig. Bis September 2026 lag die Zahl rund 1 % unter dem Vorjahr.
+•
+Gründe laut Bentsson: weniger Flugsitze nach der Pleite von Play, und „Iceland’s
+novelty … seems to be wearing off“.
+42. Kennen Sie ein Modell, mit dem man diese Entwicklung erklären kann?
+•
+Das Lebenszyklusmodell von Reisezielen nach Butler: Erkundung → Erschließung →
+Entwicklung → Konsolidierung → Stagnation → Niedergang oder Erneuerung.
+•
+Island: langsame Erschließung bis 2010, starke Entwicklung bis 2018, jetzt
+Anzeichen von Konsolidierung bzw. Stagnation (Rückgang, Neuheitseffekt lässt
+nach).
+•
+Die Lösungen (Lenkung, neue Regionen, Wintertourismus) wären eine Art
+Erneuerung. Das Modell habe ich nicht in der Arbeit, gehört aber in die Selbstkritik.
+43. Rahmenthema „Inseln der Erde“: Gibt es Vergleiche mit anderen Inseln?
+•
+Mallorca und die Kanaren: 2024 gab es dort große Proteste gegen Massentourismus
+und steigende Mieten.
+•
+Gemeinsam: Wohnungsmarkt und Konzentration auf wenige Orte.
+•
+Unterschied: Dort Bade- und Partytourismus an der Küste, in Island Naturtourismus
+in einer sehr empfindlichen Landschaft, und die Bevölkerung ist (noch)
+überwiegend positiv.
+Rückblick auf die Arbeit
+44. ★ Was würden Sie heute anders machen?
+•
+Früher mit der Quellensuche beginnen und von Anfang an kürzer planen. Ich musste
+stark kürzen.
+•
+Eine eigene kleine Erhebung, z. B. Umfrage unter Island-Reisenden.
+•
+Ein Theoriemodell (Butler) einbauen und den Gesellschaftsteil um Arbeitskräfte und
+Zuwanderung ergänzen.
+•
+Bei Wirtschaftszahlen immer direkt die Originalstatistik statt Sekundärquellen
+nutzen.
+45. Was war die größte Schwierigkeit?
+•
+Die Menge an Material auf den vorgegebenen Umfang zu bringen, ohne wichtige
+Aussagen zu verlieren.
+•
+Und gute, aktuelle Daten zur Gesellschaft zu finden, die meisten Studien sind von vor
+Corona.
+46. Worauf sind Sie besonders stolz?
+
+•
+•
+
+Dass die Zahlen fast alle direkt aus der amtlichen Statistik kommen und ich daraus
+eigene Diagramme und Berechnungen gemacht habe.
+Und dass ich eine klare These habe: Verteilung statt Menge.
+
+C4 Zahlen-Spickzettel
+Zahl
+
+Bedeutung
+
+389.000
+2,27 Mio.
+
+Einwohner (1.1.2025)
+ausländische Passagiere Keflavík 2025 (≈
+5,8 × Einwohner)
+ausländische Gäste 2018 (Höchststand vor
+Corona)
+jährliches Wachstum nach 2010 (vorher ca.
+10 %)
+erste internationale Passagierflüge
+Finanzkrise / Eyjafjallajökull + „Inspired by
+Iceland“
+Natur bzw. Filme beeinflussen die
+Reiseentscheidung stark
+der Insel vergletschert
+aktive Vulkansysteme
+am Geysir im Sommer: zu viele Touristen
+Bieber-Video Fjaðrárgljúfur;
+Übernachtungsverbot außerhalb von
+Campingplätzen
+Vatnajökull-Nationalpark (2008, UNESCO
+2019)
+direkter BIP-Anteil 2025 (2024: 8,2 %)
+BIP-Anteil 2020 (Corona)
+Arbeitsstunden im Tourismus 2019 →
+2020
+Anteil an allen Exporterlösen 2023 (598
+Mrd. ISK)
+Passagiere August / Dezember 2025
+Anteil Juli + August am Jahr
+Airbnb-Angebote Hauptstadtregion 2016 →
+2018
+Hauspreise durch Airbnb (Ende 2014–
+2017)
+Isländer, die sich im Alltag gestört fühlen
+(2019)
+
+2,3 Mio.
+22 %
+1945
+2008 / 2010
+90,2 % / 9,4 %
+11 %
+30
+36 %
+2015
+
+14.200 km²
+8,8 %
+2,9 %
+31,7 → 16,1 Mio.
+fast ⅓
+313.000 / 120.000
+27 %
+2.032 → 4.154
++2 %/Jahr
+8%
+
+Zahl
+40,1 / 30,0 / 1,9 %
+77 %
+800 / 2.500 ISK
+
+Bedeutung
+Übernachtungen Hauptstadt / Süden /
+Westfjorde 2025
+Einwohner am Mývatn: zu viele Touristen
+Übernachtungssteuer / Kreuzfahrtgebühr
+pro Passagier und Tag
+
+Umrechnung: 1 € ≈ 145–150 ISK (800 ISK ≈ 5 €, 2.500 ISK ≈ 17 €, 523 Mio. ISK ≈ 3,5 Mio.
+€).
+
+C5 Tipps für das Gespräch
+•
+•
+•
+•
+•
+•
+
+Kurz nachdenken ist erlaubt.
+Antwortschema: Kernaussage → Zahl/Quelle → eigene Einordnung.
+Wenn du etwas nicht weißt: ehrlich sagen und zu Bekanntem überleiten.
+Abbildungen: Was zeigt sie, woher die Daten, was fällt auf.
+Absprachen mit Frau Köster nennen (keine Einleitung, Wertung nur im Fazit,
+Schwerpunkt Kap. 4 und 5).
+Mitnehmen: Ausdrucke Abb. 2–7 groß in Vortragsreihenfolge, Stichwortkarten,
+eigenes Exemplar der Arbeit, Uhr (bei 5:45 bei der Selbstkritik sein).
+
+`;
 
 const $ = id => document.getElementById(id);
 const win = $('win'), go = $('go'), end = $('end'), stat = $('stat'), heard = $('heard');
 let key = ''; try { key = localStorage.getItem('ic_key') || ''; } catch (e) {}
-function modeLabel() { $('modeT').textContent = key ? 'Antworten: Claude (eigener Schlüssel)' : 'Antworten: Karten (kostenlos, offline)'; }
+function modeLabel() { $('modeT').textContent = key ? 'Claude-API-Schlüssel ✓ gespeichert' : 'Claude-API-Schlüssel fehlt – hier eintragen'; $('det').open = !key; }
 modeLabel();
 $('save').onclick = () => { key = $('key').value.trim(); try { localStorage.setItem('ic_key', key); } catch (e) {} $('key').value = ''; modeLabel(); };
 $('del').onclick = () => { key = ''; try { localStorage.removeItem('ic_key'); } catch (e) {} modeLabel(); };
@@ -368,34 +1607,40 @@ function render(text, q) {
 const setStat = t => { stat.textContent = t; };
 
 let lastQ = '';
+const SYS = `Du hörst bei Jonas Übung für sein Prüfungsgespräch mit. Du bekommst gesprochenen deutschen Text (Spracherkennung, kann Fehler haben, deute großzügig, z. B. "Abbildung fünf" = Abb. 5). Ist es eine FRAGE oder Aufforderung zur Arbeit, zum Thema oder zum Schreibprozess (auch ohne Fragezeichen, z. B. "Erklären Sie Abbildung 5", "Erzähl mal was über die Quellen")? Dann antworte im Antwortformat mit Stichpunkten, die Jona sofort ausformulieren kann. Ist es Jonas ausformulierte ANTWORT, eine Aussage, Begrüßung ohne Frage oder Gemurmel? Dann antworte EXAKT mit ### und sonst nichts.
+Dein Wissen ist ausschließlich das folgende: die komplette Arbeit, der Schreibprozess, die Prüfungsvorbereitung und eine Zusammenfassung. Nutze es vollständig und genau.
+
+=== KOMPAKTES WISSEN ===
+${KB}
+
+=== GESAMTWISSEN (Volltext) ===
+${FULL}
+
+${FORMAT}`;
 async function askClaude(seg) {
-  const sys = `Du hörst bei Jonas Übung für sein Prüfungsgespräch mit. Du bekommst gesprochenen deutschen Text (Spracherkennung, kann Fehler haben). Ist es eine FRAGE oder Aufforderung zur Arbeit oder zum Schreibprozess (auch ohne Fragezeichen)? Dann antworte im Antwortformat mit Stichpunkten zum Ausformulieren. Ist es Jonas ausformulierte ANTWORT, eine Aussage oder Gemurmel? Dann antworte EXAKT mit ###.\n\n${KB}\n\n${FORMAT}`;
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 500, system: sys, messages: [{ role: 'user', content: 'Zuletzt erkannte Frage: ' + (lastQ || 'keine') + '\n\nMIKROFON-TEXT: ' + seg }] })
+    body: JSON.stringify({ model: MODEL, max_tokens: 500, system: [{ type: 'text', text: SYS, cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: 'Zuletzt erkannte Frage: ' + (lastQ || 'keine') + '\n\nMIKROFON-TEXT: ' + seg }] })
   });
-  if (!r.ok) throw new Error('api ' + r.status);
+  if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) {} throw new Error(r.status + ' ' + m); }
   const j = await r.json();
   return (j.content || []).map(b => b.text || '').join('').trim();
 }
+const MODEL = 'claude-haiku-5-5';
 
 let busy = false, queue = [];
 async function handle(seg) {
-  if (key) {
-    setStat('… Claude prüft: Frage oder Antwort?');
-    try {
-      const t = await askClaude(seg);
-      if (t.startsWith('#')) setStat('🗣 Antwort erkannt – Stichpunkte bleiben stehen');
-      else { lastQ = seg; render(t, seg); setStat('❓ Frage erkannt – jetzt ausformulieren'); }
-      return;
-    } catch (e) { setStat('Claude nicht erreichbar (Schlüssel prüfen) – nutze Karten.'); }
+  if (!key) { setStat('Bitte unten deinen Claude-API-Schlüssel eintragen.'); return; }
+  setStat('… prüfe: Frage oder Antwort?');
+  try {
+    const t = await askClaude(seg);
+    if (t.startsWith('#')) setStat('🗣 Antwort erkannt – Stichpunkte bleiben stehen');
+    else { lastQ = seg; render(t, seg); setStat('❓ Frage erkannt – jetzt ausformulieren'); }
+  } catch (e) {
+    const m = String(e.message || '');
+    setStat(m.startsWith('401') ? 'API-Schlüssel ungültig – bitte prüfen.' : m.startsWith('429') ? 'Zu viele Anfragen – kurz warten.' : m.startsWith('400') && m.includes('credit') ? 'Kein Guthaben auf dem API-Konto.' : 'Claude nicht erreichbar: ' + m.slice(0, 80));
   }
-  const r = classify(seg);
-  if (r.type === 'a') { setStat('🗣 Antwort erkannt – Stichpunkte bleiben stehen'); return; }
-  lastQ = seg;
-  if (r.card) { render(r.card.a, seg); setStat('❓ Frage erkannt – jetzt ausformulieren'); }
-  else { render('Keine passende Karte – antworte nach dem Schema:\n- Kernaussage in einem Satz\n- Zahl oder Quelle nennen\n- Eigene Einordnung\n💬 „Das steht so nicht in meiner Arbeit, aber ich würde es so einordnen: …“', seg); setStat('❓ Frage erkannt – keine Karte gefunden'); }
 }
 async function run() { if (busy || !queue.length) return; busy = true; try { await handle(queue.shift()); } finally { busy = false; } run(); }
 
