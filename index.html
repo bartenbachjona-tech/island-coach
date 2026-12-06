@@ -38,7 +38,7 @@ details button{font-size:15px;padding:8px 14px;border-radius:10px;border:1px sol
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><h1>Island-Coach · Live <small style="font-weight:400;font-size:13px;opacity:.6">Version 6</small></h1><span class="dot" id="dot"><i></i><span id="dotT">aus</span></span></div>
+  <div class="top"><h1>Island-Coach · Live <small style="font-weight:400;font-size:13px;opacity:.6">Version 7</small></h1><span class="dot" id="dot"><i></i><span id="dotT">aus</span></span></div>
   <div class="win" id="win" aria-live="polite"><p class="empty">Tipp auf <b>Start</b> und übe drauflos. Wird eine Frage gestellt, erscheinen hier Stichpunkte. Während du antwortest, bleiben sie stehen.</p></div>
   <p class="stat" id="stat"></p>
   <p class="heard" id="heard"></p>
@@ -75,7 +75,9 @@ QUELLEN: Amtlich: Hagstofa Íslands (2012, 2026a–e), Ferðamálastofa (2020, 2
 SCHWACHSTELLEN: Gesellschaftsdaten 2016–2019, vor Corona; keine eigene Umfrage; kein Theoriemodell (Butler fehlt); Lerner/Bentsson Sekundärquellen für Wirtschaftszahlen; Gesellschaftsteil durch Kürzung schmal, Arbeitskräfte/Zuwanderung fehlen; "Passagiere" ≠ Touristen (Keflavík zählt nach Staatsangehörigkeit, auch in Island lebende Ausländer).
 TYPISCHE FRAGEN: Aufbau = Ursache -> Wirkung -> Lösung; Natur vor Wirtschaft, weil Ursache und zuerst belastet. Gesellschaft+Wirtschaft zusammen: eng verknüpft (Airbnb), Kürzung, Schwerpunkt. Satellitenkonto: rechnet touristischen Anteil aus Hotels, Gastro, Verkehr heraus; "direkt" = ohne Zulieferer-Effekte. Overtourism in Island nur stellenweise/saisonal. Erste Maßnahme: Naturstätten-Gebühr gestaffelt nach Saison/Empfindlichkeit; Nachteil teurer, Lenkung belastet ruhige Gebiete -> vorher Infrastruktur. Wasserkraft vs. Tourismus: eigene Position frei, z.B. Hochland schützen, Energie dort ausbauen, wo Infrastruktur existiert; Gegenargument Strombedarf (Rechenzentren) -> Abwägung. Anders machen: früher Quellen, kürzer planen, eigene Umfrage, Butler, Originalstatistik. Stolz: amtliche Rohdaten, eigene Diagramme, klare These.
 ZUSATZWISSEN (NICHT in der Arbeit, mit ➕ kennzeichnen): Butler-Lebenszyklus (Erkundung, Erschließung, Entwicklung, Konsolidierung, Stagnation, Niedergang/Erneuerung; Island jetzt Konsolidierung/Stagnation). Hotspot/Mantelplume unter Island. Golden Circle = Þingvellir, Geysir/Strokkur, Gullfoss. Geysir: Wasser über Siedepunkt -> schlagartige Verdampfung; Strokkur alle paar Minuten. Mallorca/Kanaren 2024 Proteste (Mieten, Konzentration); Unterschied Badetourismus vs. empfindlicher Naturtourismus.`;
-const FORMAT = `ANTWORTFORMAT (strikt, reiner Text, kein Markdown). Wiederhole NIE die Frage, schreib keine Überschrift. So wenig Text wie möglich – Jona liest in 2 Sekunden ab.
+const FORMAT = `AUSGABE: Denk NICHT laut. Schreib keine Begründung, keine Analyse, keine Rollenzuordnung. Gib NUR das Ergebnis aus, und zwar immer genau so: <a>ERGEBNIS</a> – also ### oder die Antwort nach TYP A, B oder C zwischen <a> und </a>, nichts davor, nichts danach.
+
+ANTWORTFORMAT (strikt, reiner Text, kein Markdown). Wiederhole NIE die Frage, schreib keine Überschrift. So wenig Text wie möglich – Jona liest in 2 Sekunden ab.
 
 TYP A – Ja/Nein- oder Entweder-oder-Frage ("Ist ...?", "Sind Sie sicher ...?", "Eher A oder B?", "Hat es mehr genutzt oder geschadet?"):
 Zeile 1: die klare Antwort, max. 4 Wörter (z. B. "Ja, aber nur lokal." / "Eher Verteilung." / "Nein.").
@@ -89,7 +91,7 @@ Dann eine Zeile "💬 " mit 1–2 ausformulierten Sätzen (zusammen max. 30 Wör
 TYP C – Jona sagt in seiner Antwort etwas fachlich FALSCHES (falsche Zahl, falsches Jahr, falsche Quelle, falscher Zusammenhang, Widerspruch zur Arbeit):
 Zeile 1 beginnt mit "❌ " und nennt kurz, was falsch ist (max. 8 Wörter).
 Dann 1–2 Zeilen mit "- ": der richtige Inhalt.
-Kein 💬. Nur bei echten inhaltlichen Fehlern, NICHT bei Ungenauigkeiten, Rundungen, Formulierungen oder fehlenden Details.
+Kein 💬. Nur bei eindeutigen Widersprüchen zur Arbeit. Übertreibungen, Umgangssprache, Meinungen, Rundungen und fehlende Details sind KEIN Fehler – dann ###. Im Zweifel ###.
 
 Regeln für alle Typen: Höchstens eine gerundete Zahl pro Zeile. Keine Klammern, keine Fußnoten-, Kapitel- oder Seitenangaben. Keine ⚠️-Zeilen. Wissen außerhalb der Arbeit: "➕" am Anfang des Stichpunkts. Transfer-/Meinungsfragen nie ausweichen, sondern klar antworten mit Argument und Gegenargument. Zahlen und Fakten nur exakt aus dem Wissen; KORREKTUREN und TRANSFER-HILFEN haben Vorrang. Deutsch.
 `;
@@ -1798,7 +1800,7 @@ let lastQ = '';
 const SYS = `Du hörst bei einer Übung für Jonas Prüfungsgespräch mit. Es reden ZWEI Personen: die LEHRERIN (Prüferin, z. B. Mutter, Freund oder Jona selbst in dieser Rolle) stellt Fragen, hakt nach, widerspricht oder bittet um Vertiefung; JONA (Schüler) antwortet und formuliert aus. Ein Mikrofon nimmt beide auf, die Stimmen werden NICHT unterschieden. Du erkennst am INHALT, wer spricht: Fragen, Aufforderungen ("Erklären Sie", "Erzähl mal"), Nachhaken ("Und warum?", "Geht das genauer?", "Sind Sie sicher?", "Aber Ihre Zahl ...") = LEHRERIN. Erklärungen, Aufzählungen, "ich habe", "weil", "also", Begrüßung, Füllwörter = JONA.
 Spracherkennung kann Fehler haben und Sätze an falschen Stellen trennen; deute großzügig (z. B. "Abbildung fünf" = Abb. 5). Ein neues Stück kann das Ende von Jonas Antwort UND direkt danach eine neue Frage der Lehrerin enthalten: Dann zählt die Frage.
 Enthält der NEUE MIKROFON-TEXT eine Frage oder ein Nachhaken der Lehrerin: Antworte im Antwortformat mit Stichpunkten für Jona. Nutze den GESPRÄCHSVERLAUF: Bei Nachfragen und Vertiefungen baue auf dem auf, was Jona schon gesagt hat, ergänze genau das, was fehlt oder genauer erklärt werden soll, und wiederhole nichts, was er schon gesagt hat. Widerspricht die Lehrerin oder zweifelt an, gib Jona die Fakten und ein gutes Argument dagegen oder ein ehrliches Zugeständnis.
-Spricht nur Jona (Antwort, Aussage, Begrüßung, Gemurmel): Prüfe, ob er etwas fachlich FALSCHES sagt (gemessen an der Arbeit). Wenn ja: antworte nach TYP C mit ❌. Wenn nein: antworte EXAKT mit ### und sonst nichts.
+Spricht nur Jona (Antwort, Aussage, Begrüßung, Gemurmel): Prüfe, ob er etwas eindeutig FALSCHES sagt, das der Arbeit klar widerspricht (falsche Zahl, falsches Jahr, falsche Quelle, umgekehrter Zusammenhang). Nur dann TYP C mit ❌. Übertreibungen, Umgangssprache, Meinungen, Vereinfachungen, Rundungen, unvollständige Antworten und alles, was nicht in der Arbeit steht, sind KEIN Fehler. Im Zweifel: ###.
 Fragt Jona selbst etwas zum Nachschlagen ("Wie war das nochmal mit ...?"), behandle es wie eine Frage.
 Nennt jemand eine Seite, Abbildung, Fußnote oder zitiert einen Satz ("Auf Seite 12 steht ..., was heißt das?"): Such die Stelle im Abschnitt ARBEIT MIT SEITENZAHLEN (die Markierungen [SEITE n] entsprechen den gedruckten Seitenzahlen) und erkläre genau diese Stelle verständlich, mit dem, was dort steht, und dem Zusammenhang. Ist das Zitat ungenau oder steht es auf einer anderen Seite, nimm die passendste Stelle und nenne die richtige Seite.
 Dein Wissen ist ausschließlich das folgende: die komplette Arbeit, der Schreibprozess, die Prüfungsvorbereitung und eine Zusammenfassung. Nutze es vollständig und genau.
@@ -1831,7 +1833,16 @@ async function askClaude(seg) {
   if (r.status === 400) { const r2 = await callApi(seg, false); if (r2.ok) r = r2; }
   if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) {} throw new Error(r.status + ' ' + m); }
   const j = await r.json();
-  const t = (j.content || []).filter(b => b.type === 'text').map(b => b.text || '').join('').trim();
+  const raw = (j.content || []).filter(b => b.type === 'text').map(b => b.text || '').join('').trim();
+  let t = '';
+  const m = raw.match(/<a>([\s\S]*?)<\/a>/g);
+  if (m) t = m[m.length - 1].replace(/<\/?a>/g, '').trim();
+  else if (/(^|\n)\s*###/.test(raw) && !/❌/.test(raw)) t = '###';
+  else {
+    const L = raw.split('\n'); let k = L.findIndex(l => /^\s*(❌|- |•)/.test(l));
+    if (k > 0 && L[k - 1].trim().split(/\s+/).length <= 8 && !/^\s*❌/.test(L[k])) k--;
+    t = (k >= 0 ? L.slice(k) : L).join('\n').trim();
+  }
   if (!t) throw new Error('leer ' + (j.stop_reason || ''));
   return t;
 }
