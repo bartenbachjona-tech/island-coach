@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Island-Coach</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f6,#14191d);--card:light-dark(#fff,#1d2429);--ink:light-dark(#141a1e,#e9eef1);--mute:light-dark(#5b6870,#93a1a9);--line:light-dark(#d5dee4,#2c363d);--ice:light-dark(#0f6e8c,#5cc3e4);--lava:light-dark(#c2410c,#fb923c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 -apple-system,system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 24px;display:flex;flex-direction:column;gap:12px;min-height:100dvh}
+.top{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:20px;margin:0}
+.dot{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.dot i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dot.on i{background:var(--lava);animation:p 1.2s infinite}@keyframes p{50%{opacity:.3}}
+.win{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 24px;flex:1;min-height:320px;overflow:auto}
+.q{color:var(--mute);font-size:15px;margin:0 0 10px}
+.kern{font-size:23px;font-weight:800;line-height:1.25;margin:0 0 14px}
+.win ul{margin:0;padding-left:22px}.win li{margin:8px 0;font-size:19px}
+.warn{color:var(--lava);font-weight:600;margin-top:14px}
+.say{border-left:3px solid var(--ice);padding-left:12px;margin-top:14px;font-style:italic}
+.empty{color:var(--mute)}
+.stat{font-size:15px;color:var(--mute);margin:0;min-height:22px;text-align:center}
+.heard{font-size:14px;color:var(--mute);margin:0;min-height:20px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:rtl}
+.ctl{display:flex;justify-content:center;gap:16px}
+.ctl button{flex:1;max-width:260px;height:88px;border:0;border-radius:22px;font:800 24px -apple-system,system-ui,sans-serif;color:var(--bg);cursor:pointer}
+#go{background:var(--ice)}#end{background:var(--lava)}
+.ctl button:disabled{opacity:.3}
+details{font-size:14px;color:var(--mute)}
+details input{width:100%;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:6px 0}
+details button{font-size:15px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Island-Coach · Live</h1><span class="dot" id="dot"><i></i><span id="dotT">aus</span></span></div>
+  <div class="win" id="win" aria-live="polite"><p class="empty">Tipp auf <b>Start</b> und übe drauflos. Wird eine Frage gestellt, erscheinen hier Stichpunkte. Während du antwortest, bleiben sie stehen.</p></div>
+  <p class="stat" id="stat"></p>
+  <p class="heard" id="heard"></p>
+  <div class="ctl"><button id="go">🎤 Start</button><button id="end" disabled>■ Stopp</button></div>
+  <details><summary id="modeT">Antworten: Karten (kostenlos, offline)</summary>
+    <p>Optional: Mit einem eigenen Claude-API-Schlüssel beantwortet Claude jede Frage frei (kostet ein paar Cent pro Runde). Der Schlüssel wird nur auf diesem Gerät gespeichert.</p>
+    <input id="key" type="password" placeholder="sk-ant-…" autocomplete="off">
+    <button id="save">Speichern</button> <button id="del">Löschen</button>
+  </details>
+</div>
+<script>
+{
+const KB = `ARBEIT: W-Seminararbeit "Tourismus auf Island", Jona Bartenbach, Hallertau-Gymnasium Wolnzach, Abi 2025/27, W-Seminar "Inseln der Erde", Leitfach Geografie, Kursleiterin Frau Köster.
+Forschungsfrage: Wie verändert der Tourismus die Natur, Gesellschaft und Wirtschaft Islands, und welche Herausforderungen entstehen daraus?
+These: Verteilungsproblem statt Mengenproblem (räumlich + zeitlich), deckt sich mit Sæþórsdóttir/Hall/Wendt 2020.
+Deckblatt-Abgabe Di 10.11.2026 (abgegeben 09.11.2026). Prüfungsgespräch 07.12.2026: 5–7 Min Vortrag inkl. Selbstkritik, dann ca. 20 Min Gespräch. 27 Seiten, ca. 10 Textseiten, 84 Fußnoten, 7 Abbildungen, 26 Literaturangaben.
+Motivation: Faszination Landschaft, Natur–Klima–Mensch, Geografie-Interesse, viele verlässliche Quellen.
+
+SCHREIBPROZESS: Keine Einleitung (Vorgabe Frau Köster; Kap.1 führt hin, Fazit beantwortet Frage). Wertungen nur im Fazit (Vorgabe). Schwerpunkt Kap.4 (Prio 1), Kap.5 (Prio 2), Kap.3 kürzer. Feedback Okt 2026: viel zu lang -> auf ca. 10 Textseiten gekürzt, Passagen durch Karten/Diagramme ersetzt. Grafiken nach Kritik: deutsch, Achsenbeschriftung, kein engl. Titel/Logo, Quelle in Fußnote. Gliederung 12.10.2026; Kap.4 abgenommen 11.10.; Kap.1 aktualisiert + Kap.3 geschrieben 19.10.; Fazit ohne Fußnoten. Gestrichen: Jóhannesson/Huijbens (nicht frei einsehbar). Venzke/Steinecke als Kindle-E-Book -> keine Seitenzahlen -> nach Kapiteln zitiert. Direkte Zitate exakt im Original, englische Quellen englisch. Screenshots aller Webquellen mit Link. KI: Claude (Opus 5.5) nur für Abb.1–3, 5–7 + Rechtschreib-/Grammatikprüfung; gekennzeichnet in Bildunterschrift, Literaturverzeichnis und Erklärung (Vorgabe Lehrerin Nov 2026); Werte selbst mit Quelle abgeglichen. Vor Abgabe: alle Belege verifiziert; GPTZero 1 %, plagiarismdetector 0 %, PlagAware 2,98 % (Satz umformuliert).
+
+GLIEDERUNG (Seite): 1 Geographische Grundlagen (3): 1.1 Lage (3), 1.2 Klima/Landschaft (3), 1.3 Natur & Tourismus (4). 2 Entwicklung (5): 2.1 Anfänge (5), 2.2 Boom & Ursachen (5). 3 Natur (7): 3.1 Belastung (7), 3.2 Nutzung vs. Schutz (9). 4 Gesellschaft & Wirtschaft (11): 4.1 Wirtschaft (11), 4.2 Bevölkerung (13), 4.3 Regionen (15). 5 Herausforderungen & Zukunft (16): 5.1 (16), 5.2 Lösungen (17), 5.3 Zukunft (18). 6 Fazit (20). Literatur (22). Erklärung (27).
+
+KAP.1: Nordatlantik, 290 km zu Grönland, 970 km zu Norwegen, 103.000 km² (Hagstofa 2012, Fn1,3). Polarkreis durch Grímsey, 41 km nördlich (Venzke/Steinecke Kap.1.1, Fn2). Mittelatlantischer Rücken, Platten driften 1–2,5 cm/Jahr (V/S 1.1, Fn4). ca. 30 aktive Vulkansysteme (Thordarson/Höskuldsson 2008 S.198, Fn5). Klima mild durch Nordatlantikstrom, ozeanisch (Fn6). 11 % vergletschert, Vatnajökull größter Plateaugletscher Europas (Fn7). Natur = primäre Ressource (Ferðamálastofa 2024, Fn9); ca. 2,2–2,3 Mio Besucher/Jahr (V/S 6.5, Fn10).
+KAP.2: erste internationale Passagierflüge 1945 (SHW 2020 S.7, Fn11); lange gering (Lerner S.9, Fn12). Wachstum seit 1950 ca. 10 %/Jahr, nach 2010 ca. 22 %/Jahr; 2018 2,3 Mio; 2019 −14,1 % (SHW S.7, Fn14). Auslöser: Finanzkrise 2008 (Krone billig) + Eyjafjallajökull 2010 + Kampagne "Inspired by Iceland" (SHW S.7f, Fn15). Medien nennen Instagram, Game of Thrones, Billigflüge, Icelandair-Stopover (Fn16) – laut SHW kaum empirische Belege (S.17, Fn17). Befragung 2023: Natur 90,2 % starker Einfluss, Filme/Dokus 9,4 % (Ferðamálastofa 2024, Fn18).
+KAP.3: Ökosysteme empfindlich: kurze Vegetationszeit, Kälte, Vulkanismus (Runnström u.a. 2019 S.2, Fn19). Feldversuch Þingvellir + Fjallabak: Moos/Moosheide nach wenigen Tritten geschädigt, langsame Erholung, Hochland langsamer (S.9,12f, Fn20); kleine Lücke -> Erosion durch Wind/Wasser (S.14, Fn21). Trampelpfade; verbotenes Offroad-Fahren im Hochland (V/S 6.5, Fn22). Befragung an 7 Attraktionen: wenige Schäden, am häufigsten erodierte Wege, v.a. Geysir (SHS 2019 S.11, Fn23); Sommer 36 % "zu viele Touristen" am Geysir (S.13, Fn24). Sperrungen v.a. in Tauperioden (SHW S.17, Fn26). Fjaðrárgljúfur nach Bieber-Video 2015 mehrfach gesperrt (V/S 6.5, Fn27). Müll/Abwasser, kleine Kläranlagen ausgelastet; Ausbau Straßen, Parkplätze, Hotels (V/S 6.5). Grundbesitzer: seit 2010 Blockaden, Parkgebühren (Fn31); seit 2015 Übernachten im Auto/Wohnmobil außerhalb Campingplätzen nur mit schriftlicher Erlaubnis -> Jedermannsrecht eingeschränkt (Fn32). Energie vs. Tourismus: meiste Tourismusunternehmen halten Kraftwerke für kaum vereinbar (Sæþórsdóttir/Hall 2019 S.14, Fn33), größte Gefahr (S.21, Fn34). Vatnajökull-NP 2008, >14.200 km², UNESCO 2019 (V/S 6.6, Fn35); Hochland-NP-Gesetz 2020 gescheitert (Tourismusverbände, Grundeigentümer, Industrie) (Fn36). Energiekonflikt steht unter Natur, weil Kraftwerke die Landschaft betreffen.
+KAP.4: früher Export Fisch, dann Aluminium; nach 2008 starkes Wachstum (Lerner S.8, Fn37). 2013 erstmals 28,6 % der Exporterlöse, vor Fisch + Metall (Lerner S.8, Fn38). 2023: 598 Mrd ISK, fast 1/3 aller Exporterlöse; Meeresprodukte 18,3 %, Aluminium 17,6 % (Bentsson 2024, Fn39). Satellitenkonto: BIP-Anteil direkt 8,8 % 2025 (2024: 8,2 %); Beherbergung 2,6 % BIP; 30,5 Mio Arbeitsstunden = 9,5 % (Hagstofa 2026a, Fn40-41). 2020: 2,9 % BIP (Fn42); Arbeitsstunden 31,7 -> 16,1 Mio (Hagstofa 2026b, eigene Berechnung, Fn44). Saison Keflavík 2025: Aug ca. 313.000, Dez ca. 120.000; Juli+Aug gut 27 % von 2,27 Mio (Fn46); Lerner S.9f Sommerbelastung (Fn47). 389.000 Einwohner 1.1.2025 (Hagstofa 2026d, Fn48); Passagiere fast 6x Einwohner (Fn49). Airbnb Hauptstadtregion 2.032 (Jan 2016) -> 4.154 (Jan 2018) (Mermet 2019 S.28, Fn50); 60 % in PLZ 101/105/107; alter Hafen 50–70 % gelistet (S.1,12, Fn52). Zitat Mermet S.21: "the pressure on local real estate in the city centre". Zentralbank: reale Hauspreise +ca. 2 %/Jahr Ende 2014–2017 (Elíasson/Ragnarsson 2018 S.17, Fn54); v.a. 1-Zimmer-Wohnungen, junge Leute (Mermet S.29); Verdrängung, aber Zusatzeinkommen (S.1). Einstellung 2019: positiv, nur 8 % im Alltag gestört; wer "zu viele" erlebt, kritischer (Rannsóknamiðstöð ferðamála 2020, Fn57). Zitat Lerner S.8: "obwohl die Magnete sich in bestimmten Landesteilen konzentrieren". Übernachtungen 2025: Hauptstadt 40,1 %, Süden 30,0 % (Golden Circle), Westfjorde 1,9 %, Nordwesten 1,7 % (Hagstofa 2026e, Fn59). Lerner S.11: Ausbau zerstört Unberührtheit, die Gäste anzieht. OECD 2026: Verteilung zentrale Aufgabe, Zitat "while others would benefit from increased visitation"; Aktionsplan 1,2 Mrd ISK bis 2030. Strategie 2030: Zitat "All regions should enjoy the benefits of tourism, all year round" (Ferðamálastofa 2020 S.6); Balance Nutzung/Schutz (S.8).
+KAP.5: Overtourism-Definition: mehr Belastung an bestimmten Orten/Zeiten, als Natur, Bevölkerung, Wirtschaft, Politik tragen können (Peeters u.a. 2018 S.22, Fn65). Einwohner "hoch/zu hoch": Sommer 27–30 %, Winter 3–7 %; Mývatn 77 %, Südisland 42 %, Hauptstadt 30 % (SHW S.8, Fn66); "undertourism" (S.18, Fn67). Mitte 2025–Mitte 2026: 635 Mrd ISK = 60 % der Dienstleistungsexporte (Bentsson 2026, Fn69); Abhängigkeit = Schwäche (Hjálmarsdóttir/Óskarsson 2025 S.9, Fn70). Tourist Site Protection Fund seit 2011 (Peeters S.206, Fn71); 2025: 523 Mio ISK; 7 regionale Managementpläne (OECD 2026, Fn72). Übernachtungssteuer 800 ISK/Einheit seit 1.1.2025; Kreuzfahrt 2.500 ISK/Passagier/angefangenem Tag (Skatturinn, Fn73). Naturstätten-Gebühr: Entwurf Herbst 2026, Einführung 2027 (OECD, Fn74); staffeln nach Saison + Empfindlichkeit (H/Ó S.14, Fn75). Lenkung: Werbung für Akureyri (Peeters S.206, Fn76); Förderung, Verkehrszuschüsse, Werbung (H/Ó S.14, Fn77). Diversifizierung: Technologie, grüne Energie, nachhaltige Fischerei (H/Ó, Fn78); Rechenzentren, Pharma, Fischzucht an Land (Bentsson 2026, Fn79). Prognose: Anfang 2025 noch 3,2 Mio bis 2030 (H/Ó S.2, Fn80); 2026: 2,22 Mio (−2,2 %), 2027/28 leicht rückläufig (OECD, Fn81); bis Sept 2026 ca. −1 %, u.a. Pleite von Play (Bentsson 2026, Fn82). Zitat Bentsson: "Iceland's novelty as a travel destination seems to be wearing off". Forderung landesweites Nachhaltigkeits-Monitoring mit Kennzahlen (H/Ó S.15, Fn84).
+FAZIT: alle 3 Bereiche tiefgreifend verändert; Natur Grundlage + am stärksten belastet; fast 9 % BIP, größte Exportbranche; Wohnungsmarkt Reykjavík; Mehrheit positiv; Hauptproblem Konzentration auf wenige Orte + Sommermonate + Abhängigkeit (2020); Maßnahmen: Gebühren, Lenkung, Schutz, Diversifizierung; Zielkonflikte: Abgaben verteuern, Verteilung belastet unberührte Gebiete; Rechenzentren verringern Abhängigkeit, beseitigen sie nicht. Schlusssatz: Tourismus so steuern, dass er die Natur, von der er lebt, nicht selbst zerstört.
+
+ABBILDUNGEN: Abb.1 Klimadiagramm Reykjavík 1991–2020 (Veðurstofa, eigene Berechnung): Jahresmittel ca. 5 °C, Juli knapp 12 °C, Februar knapp über 0 °C, Niederschlag ganzjährig. Abb.2 Ausländische Besucher 1949–2025 (Ferðamálastofa o.J.); Wert 1960 = 1.280 Tippfehler (plausibel ca. 12.800), weggelassen, offen in Fn13. Abb.3 Karte Übernachtungsanteile Regionen 2025 + Attraktionen (Hagstofa 2026e, Natural Earth, OpenStreetMap). Abb.4 Foto Strokkur Aug 2014 (Ypsilon from Finland, Wikimedia, CC0) – einziges Nicht-KI-Bild. Abb.5 BIP-Anteil 2010–2025 (Hagstofa 2026b; 2025 vorläufig): gut 3 % -> ca. 8 % 2018/19 -> 2,9 % 2020 -> 8,8 %. Abb.6 Airbnb 2016–2018 (Mermet S.28). Abb.7 Keflavík-Passagiere nach Monaten 2025 (Hagstofa 2026c). Vortrags-Reihenfolge: Abb. 2, 3, 4, 5, 7, 6.
+EIGENE BERECHNUNGEN: Klima-Monatsmittel aus Rohdaten; Juli+Aug = 615.021 / 2.267.638 ≈ 27 %; Regionsanteile an 8,55 Mio Übernachtungen; 2,27 Mio / 389.000 ≈ 5,8; Arbeitsstunden-Halbierung. 1 € ≈ 145–150 ISK (800 ISK ≈ 5 €, 2.500 ISK ≈ 17 €, 523 Mio ISK ≈ 3,5 Mio €).
+
+QUELLEN: Amtlich: Hagstofa Íslands (2012, 2026a–e), Ferðamálastofa (2020, 2024, o.J.), Veðurstofa, Skatturinn -> sehr belastbar. Peer-reviewed: Sæþórsdóttir u.a. (3 Artikel, Sustainability), Runnström u.a. (Environments), Hjálmarsdóttir/Óskarsson (Tourism and Hospitality), Thordarson/Höskuldsson (Jökull). Institutionell: OECD 2026, Peeters u.a. 2018 (EU-Parlament), Zentralbank-Arbeitspapier, Mermet 2019 (für Ferðamálastofa). Fachbuch: Venzke/Steinecke 2025 (Springer, Kindle, nach Kapiteln). Schwächer: Íslandsbanki/Bentsson = Bankanalyse (mögliche Interessen; wegen Aktualität genutzt, mit Hagstofa abgeglichen); Lerner 2015 = literaturwiss. Buch, nur Leseprobe -> 28,6 % besser aus Originalstatistik. Bewusst nicht: Wikipedia, Blogs.
+SCHWACHSTELLEN: Gesellschaftsdaten 2016–2019, vor Corona; keine eigene Umfrage; kein Theoriemodell (Butler fehlt); Lerner/Bentsson Sekundärquellen für Wirtschaftszahlen; Gesellschaftsteil durch Kürzung schmal, Arbeitskräfte/Zuwanderung fehlen; "Passagiere" ≠ Touristen (Keflavík zählt nach Staatsangehörigkeit, auch in Island lebende Ausländer).
+TYPISCHE FRAGEN: Aufbau = Ursache -> Wirkung -> Lösung; Natur vor Wirtschaft, weil Ursache und zuerst belastet. Gesellschaft+Wirtschaft zusammen: eng verknüpft (Airbnb), Kürzung, Schwerpunkt. Satellitenkonto: rechnet touristischen Anteil aus Hotels, Gastro, Verkehr heraus; "direkt" = ohne Zulieferer-Effekte. Overtourism in Island nur stellenweise/saisonal. Erste Maßnahme: Naturstätten-Gebühr gestaffelt nach Saison/Empfindlichkeit; Nachteil teurer, Lenkung belastet ruhige Gebiete -> vorher Infrastruktur. Wasserkraft vs. Tourismus: eigene Position frei, z.B. Hochland schützen, Energie dort ausbauen, wo Infrastruktur existiert; Gegenargument Strombedarf (Rechenzentren) -> Abwägung. Anders machen: früher Quellen, kürzer planen, eigene Umfrage, Butler, Originalstatistik. Stolz: amtliche Rohdaten, eigene Diagramme, klare These.
+ZUSATZWISSEN (NICHT in der Arbeit, mit ➕ kennzeichnen): Butler-Lebenszyklus (Erkundung, Erschließung, Entwicklung, Konsolidierung, Stagnation, Niedergang/Erneuerung; Island jetzt Konsolidierung/Stagnation). Hotspot/Mantelplume unter Island. Golden Circle = Þingvellir, Geysir/Strokkur, Gullfoss. Geysir: Wasser über Siedepunkt -> schlagartige Verdampfung; Strokkur alle paar Minuten. Mallorca/Kanaren 2024 Proteste (Mieten, Konzentration); Unterschied Badetourismus vs. empfindlicher Naturtourismus.`;
+const FORMAT = `ANTWORTFORMAT (strikt, nur reiner Text, kein Markdown außer "- "):
+Zeile 1: Kernaussage in einem Satz.
+Dann 2–5 Zeilen, jede beginnt mit "- ", je max. 15 Wörter. Zahlen mit Kurzquelle + Kapitel/Fußnote in Klammern.
+Optional eine Zeile beginnend mit "⚠️ " (Falle/Schwachstelle) und eine Zeile beginnend mit "💬 " (Satz zum wörtlich Sagen).
+Nichts erfinden. Steht etwas nicht im Wissen: sag "Steht nicht in der Arbeit" und gib ehrliches Vorgehen fürs Gespräch. Zusatzwissen mit "➕" markieren. Deutsch.`;
+
+// Karten: k = Stichwörter (normalisiert), a = Antwort
+const C = [
+{k:['aufbau','reihenfolge','gliederung','aufgebaut','struktur'],a:`Ursache → Wirkung → Lösung.
+- Kap. 1–2: Grundlagen und Boom (Natur als Ressource)
+- Kap. 3: Natur zuerst, weil sie Ursache ist und zuerst belastet wird
+- Kap. 4: Gesellschaft + Wirtschaft (Schwerpunkt laut Absprache)
+- Kap. 5: Herausforderungen, Lösungen, Zukunft; Fazit beantwortet die Frage
+💬 „Die Gliederung folgt meiner Forschungsfrage: von der Ursache über die Wirkungen zu den Lösungen.“`},
+{k:['einleitung'],a:`Bewusst keine Einleitung – so mit Ihnen abgesprochen.
+- Kap. 1 übernimmt die Hinführung
+- Forschungsfrage wird im Fazit ausdrücklich beantwortet
+💬 „Das hatten wir so vereinbart, Kapitel 1 führt ins Thema ein.“`},
+{k:['gemeinsam','zusammen','ein kapitel','gesellschaft und wirtschaft'],a:`Gesellschaft und Wirtschaft hängen eng zusammen.
+- Arbeitsplätze, Einkommen, Wohnungsmarkt = beides zugleich (z. B. Airbnb)
+- Kürzung: ein Kapitel war übersichtlicher
+- Kap. 4 war laut Absprache Priorität 1`},
+{k:['kapitel 1','kapitel eins','geografie','geographie','grundlagen','wozu'],a:`Kap. 1 erklärt, warum Touristen kommen und warum die Natur empfindlich ist.
+- Vulkane, Geysire, 11 % Gletscher = Attraktion
+- Kälte, kurze Vegetationszeit, lockere Böden = Empfindlichkeit
+- Basis für Kapitel 3 (Natur)`},
+{k:['wertung','bewertung','meinung','eigene sicht','fazit erst'],a:`Wertungen stehen nur im Fazit – Vorgabe von Ihnen.
+- Hauptteil sachlich, mit Belegen
+- Fazit: Forschungsfrage beantwortet + Zielkonflikte`},
+{k:['thema gewaehlt','themenwahl','warum island','warum dieses thema','motivation','interesse'],a:`Faszination für Islands Landschaft und das Zusammenspiel Natur–Klima–Mensch.
+- Tourismus verbindet physische und Humangeografie
+- Viele verlässliche Daten (Statistikamt, Studien)
+💬 „Mich fasziniert, wie stark die Natur dort das Leben und die Wirtschaft prägt.“`},
+{k:['quellen ausgewaehlt','quellenauswahl','quellen gefunden','welche quellen','quellenlage','recherche'],a:`Vorrang: amtliche Statistik und begutachtete Studien.
+- Hagstofa Íslands, Ferðamálastofa (Tourismusbehörde)
+- Peer-reviewed: Sæþórsdóttir u. a. (Sustainability), Runnström u. a.
+- OECD 2026, EU-Parlament-Studie, Springer-Fachbuch 2025
+- Keine Wikipedia/Blogs; jede Webquelle mit Screenshot belegt`},
+{k:['bank','islandsbanki','bentsson','serioes'],a:`Bedingt: aktuellste Einordnung, aber Bankanalyse, keine Studie.
+- Chefökonom Íslandsbanki, Artikel 2024 und Sept. 2026
+- Liefert 598 Mrd. ISK (2023), 635 Mrd. ISK = 60 %, −1 %, Play-Pleite
+- Zahlen mit Hagstofa abgeglichen → passen
+⚠️ Bank kann Interessen haben – offen als Grenze nennen`},
+{k:['lerner','literaturwissenschaft','reisebuecher'],a:`Lerner fasst die Entwicklung gut zusammen, ist aber literaturwissenschaftlich.
+- Grundproblem: Ausbau zerstört Unberührtheit (S. 11)
+- 28,6 % Export 2013 ist ein historischer Wert (S. 8)
+⚠️ Selbstkritik: Originalstatistik wäre besser gewesen`},
+{k:['seitenzahl','venzke','steinecke','kindle','e book','ebook'],a:`Kindle-E-Book ohne Seitenzahlen → nach Kapiteln zitiert.
+- z. B. „Kap. 6.5“
+- Im Literaturverzeichnis ausdrücklich vermerkt`},
+{k:['passagier'],a:`Keflavík zählt ausländische Passagiere nach Staatsangehörigkeit, nicht Touristen.
+- Enthält auch in Island lebende/arbeitende Ausländer
+- Fast alle Gäste kommen über Keflavík → gute Annäherung
+💬 „Deshalb das vorsichtigere Wort Passagiere.“`},
+{k:['grafik','diagramm','ki ','kuenstliche intelligenz','claude','chatbot','erstellt'],a:`Daten selbst aus Statistiken, Diagramme mit Claude erstellt und Werte selbst geprüft.
+- Abb. 1–3, 5–7 mit Claude; Abb. 4 = Foto
+- Gekennzeichnet: Bildunterschrift, Literaturverzeichnis, Erklärung
+- Außerdem nur Rechtschreib-/Grammatikprüfung
+💬 „Jede Zahl habe ich mit der Originalquelle verglichen.“`},
+{k:['eigene berechnung','berechnet','selbst gerechnet'],a:`Mehrere Werte habe ich selbst aus Rohdaten berechnet.
+- Klima-Monatsmittel 1991–2020 (Wetterdienst)
+- Juli + Aug = 615.021 / 2.267.638 ≈ 27 %
+- Regionsanteile an 8,55 Mio. Übernachtungen
+- 2,27 Mio. / 389.000 ≈ 5,8`},
+{k:['tippfehler','fussnote 13','1960'],a:`Quelle nennt 1960 nur 1.280 Besucher – passt nicht zu den Nachbarjahren.
+- Plausibel wären ca. 12.800
+- Wert nicht dargestellt, offen in Fußnote 13 erklärt
+💬 „Ich wollte nichts stillschweigend ändern.“`},
+{k:['alt','2016','2019','aktuell','vor corona','veraltet'],a:`Echte Grenze: Gesellschaftsdaten sind von 2016–2019.
+- Beste frei verfügbare Studien (Mermet, Zentralbank, Befragung)
+- Grundprobleme bestehen weiter, Besucherzahlen heute ähnlich wie 2018
+- Mit mehr Zeit: eigene Umfrage`},
+{k:['geologisch','vulkan','platte','mittelatlantisch','hotspot','aktiv'],a:`Island liegt auf dem Mittelatlantischen Rücken.
+- Nordamerikanische + Eurasische Platte driften 1–2,5 cm/Jahr auseinander
+- ca. 30 aktive Vulkansysteme (Thordarson/Höskuldsson)
+- ➕ nicht in der Arbeit: zusätzlich Hotspot/Mantelplume`},
+{k:['abbildung 1','abb 1','klimadiagramm','klima','temperatur','niederschlag'],a:`Reykjavík: mildes, ozeanisches Klima trotz Polarnähe.
+- Mittel 1991–2020, Balken = Niederschlag, Linie = Temperatur
+- Jahresmittel ca. 5 °C, Juli knapp 12 °C, Februar knapp über 0 °C
+- Grund: Nordatlantikstrom; Niederschlag ganzjährig, viel Wind`},
+{k:['geysir ist','was ist ein geysir','geysire','strokkur'],a:`Heiße Quelle, die in Abständen Wasser und Dampf ausstößt.
+- Wasser im Untergrund über Siedepunkt → verdampft schlagartig
+- Strokkur bricht alle paar Minuten aus
+- Großer Geysir gab dem Phänomen den Namen`},
+{k:['boom','ursache','2010','warum so viele','ausloeser','anstieg'],a:`Boom nach 2010: Finanzkrise + Eyjafjallajökull.
+- 2008: Krone verliert Wert → Reisen billiger
+- 2010: Ausbruch + Kampagne „Inspired by Iceland“
+- Instagram/Game of Thrones oft genannt, aber kaum Belege (SHW 2020)
+- Natur entscheidend: 90,2 % vs. Filme 9,4 %`},
+{k:['abbildung 2','abb 2','besucherzahlen','entwicklung der besucher'],a:`Ausländische Besucher 1949–2025 (Ferðamálastofa).
+- Lange ca. 10 %/Jahr, nach 2010 ca. 22 %/Jahr
+- 2018: 2,3 Mio.; 2019 −14,1 %
+- 2020 Corona-Einbruch, danach altes Niveau`},
+{k:['feldversuch','runnstroem','tritt','moos','trampel'],a:`Wenige Tritte schädigen Moos dauerhaft.
+- Testflächen Þingvellir + Hochland (Fjallabak), Bildauswertung
+- Langsame Erholung, im Hochland noch langsamer
+- Kleine Lücke → Wind/Wasser → Erosion → Trampelpfade`},
+{k:['empfindlich','verletzlich','warum leidet die natur'],a:`Isländische Natur erholt sich sehr langsam.
+- Kurze Vegetationszeit, kaltes Klima
+- Junge, lockere vulkanische Böden
+- Dazu verbotenes Offroad-Fahren im Hochland`},
+{k:['fjadrargljufur','bieber','schlucht'],a:`Schlucht Fjaðrárgljúfur: Beispiel für plötzliche Überlastung.
+- 2015 durch Justin-Bieber-Musikvideo bekannt
+- Mehrfach gesperrt wegen Andrang (Venzke/Steinecke 6.5)`},
+{k:['jedermannsrecht','wohnmobil','uebernachten','camping'],a:`Recht, die Natur frei zu betreten – in Island eingeschränkt.
+- Seit 2015 kein Übernachten im Auto/Wohnmobil außerhalb von Campingplätzen
+- Nur mit schriftlicher Erlaubnis des Eigentümers
+- Reaktion auf den Tourismus`},
+{k:['wasserkraft','kraftwerk','energie','strom','hochland'],a:`Konflikt: Kraftwerke vs. Naturtourismus im Hochland.
+- Tourismusbranche: kaum vereinbar, größte Gefahr (Sæþórsdóttir/Hall 2019)
+- Eigene Position: Hochland schützen, Energie dort ausbauen, wo schon Infrastruktur ist
+- Gegenargument: Strom für Industrie/Rechenzentren → Abwägung
+💬 Steht unter Natur, weil Kraftwerke die Landschaft betreffen`},
+{k:['nationalpark','vatnajoekull','unesco'],a:`Schutz über Nationalparks – teils gescheitert.
+- Vatnajökull-NP 2008, über 14.200 km², UNESCO 2019
+- Hochland-Nationalpark-Gesetz 2020 gescheitert
+- Widerstand: Tourismusverbände, Grundeigentümer, Industrie`},
+{k:['satellitenkonto','satelliten'],a:`Rechnet den Tourismusanteil aus vielen Branchen heraus.
+- Tourismus ist keine eigene Branche (Hotels, Gastro, Verkehr …)
+- Ergebnis: direkter BIP-Beitrag 8,8 % (2025)
+- „Direkt“ = ohne Zulieferer-Effekte`},
+{k:['abbildung 5','abb 5','bip','bruttoinlandsprodukt'],a:`Tourismus wichtig, aber anfällig.
+- 2010 gut 3 % → 2018/19 ca. 8 % → 2020 2,9 % → 2025 8,8 %
+- 2020: Arbeitsstunden 31,7 → 16,1 Mio.
+- Daten Hagstofa, 2025 vorläufig`},
+{k:['export','ausfuhr','fisch','aluminium'],a:`Tourismus ist die größte Exportbranche.
+- 2013 erstmals vorn: 28,6 % (Lerner)
+- 2023: 598 Mrd. ISK, fast ⅓; Fisch 18,3 %, Aluminium 17,6 %
+- Mitte 2025–26: 635 Mrd. ISK = 60 % der Dienstleistungsexporte`},
+{k:['abbildung 7','abb 7','saison','sommer','winter','monat'],a:`Starke Konzentration auf den Sommer.
+- Aug ca. 313.000, Dez ca. 120.000 ausländische Passagiere (2025)
+- Juli + Aug = gut 27 % des Jahres
+- Folge: Sommer überlastet, im Winter Saisonjobs und Leerstand`},
+{k:['airbnb','wohnung','miete','abbildung 6','abb 6','hauspreis'],a:`Airbnb verschärft den Wohnungsmarkt in Reykjavík.
+- 2.032 (2016) → 4.154 (2018) Angebote, verdoppelt (Mermet)
+- 60 % in PLZ 101/105/107; alter Hafen 50–70 % gelistet
+- Zentralbank: Hauspreise ca. +2 %/Jahr; Mieter verdrängt
+⚠️ Daten von 2016–2018`},
+{k:['einstellung','bevoelkerung','islaender','einheimisch','positiv','gestoert'],a:`Mehrheit der Isländer sieht Tourismus positiv.
+- Befragung 2019: wirtschaftlich wichtig, Bereicherung
+- Nur 8 % im Alltag gestört
+- Wer zu viele Touristen erlebt, ist kritischer → passt zur Verteilungs-These`},
+{k:['golden circle','goldene'],a:`Bekannteste Rundtour im Südwesten.
+- ➕ Þingvellir, Geysir/Strokkur, Gullfoss
+- Tagesausflug ab Reykjavík → Süden 30 % der Übernachtungen`},
+{k:['grundproblem','unberuehrt'],a:`Tourismus gefährdet seine eigene Grundlage (Lerner S. 11).
+- Mehr Besucher → mehr Straßen, Parkplätze, Hotels
+- Ausbau zerstört die Unberührtheit, die Gäste anzieht`},
+{k:['overtourism','uebertourismus','zu viele touristen'],a:`In Island nur stellenweise und saisonal.
+- Definition: mehr Belastung als Natur, Bevölkerung, Wirtschaft, Politik tragen (Peeters 2018)
+- Mývatn 77 %, Süden 42 %, Hauptstadt 30 % „zu viele“
+- Winter nur 3–7 %; viele Regionen „undertourism“`},
+{k:['these','ergebnis','verteilung','kernaussage','beantwort'],a:`Verteilungsproblem statt Mengenproblem.
+- Räumlich: Hauptstadt 40,1 %, Süden 30,0 %, Westfjorde 1,9 % (Abb. 3)
+- Zeitlich: Juli + August (Abb. 7)
+- Deckt sich mit Sæþórsdóttir, Hall und Wendt
+💬 „Island hat weniger zu viele Touristen als sie an den falschen Orten zur falschen Zeit.“`},
+{k:['massnahme','loesung','was tut island','reagiert'],a:`Schutz, Abgaben, Lenkung, Diversifizierung.
+- Tourist Site Protection Fund seit 2011 (2025: 523 Mio. ISK)
+- Übernachtungssteuer 800 ISK, Kreuzfahrt 2.500 ISK/Tag, Naturgebühr ab 2027
+- Werbung für Akureyri, Managementpläne in allen 7 Regionen
+- Strategie 2030`},
+{k:['zuerst','als erstes','wuerden sie','was wuerdest','umsetzen','sie machen'],a:`Zuerst: Gebühr an Naturstätten, gestaffelt nach Saison und Empfindlichkeit.
+- Empfohlen von Hjálmarsdóttir/Óskarsson
+- Lenkt in ruhigere Zeiten/Orte, bringt Geld für Wege und Schutz
+⚠️ Nachteil: teurer; Lenkung belastet ruhige Gebiete → dort vorher Infrastruktur`},
+{k:['zielkonflikt','nachteil','problem der loesung'],a:`Jede Lösung hat einen Haken.
+- Abgaben verteuern Reisen, obwohl Island von Gästen abhängt
+- Bessere Verteilung belastet unberührte Regionen
+- Infrastruktur entschärft, mindert aber Unberührtheit (Lerner)`},
+{k:['unabhaengig','abhaengig','diversifizier','rechenzentr','andere branchen'],a:`Andere Branchen stärken – verringert, beseitigt aber nicht die Abhängigkeit.
+- Technologie, grüne Energie, nachhaltige Fischerei (Hjálmarsdóttir/Óskarsson)
+- Rechenzentren, Pharma, Fischzucht an Land (Bentsson 2026)
+- ➕ Rechenzentren: billiger Ökostrom, kühles Klima`},
+{k:['zukunft','prognose','weiter','entwickeln','2030'],a:`Wachstum flacht ab.
+- Anfang 2025 noch 3,2 Mio. bis 2030 erwartet
+- Jetzt: 2026 2,22 Mio. (−2,2 %), 2027/28 leicht rückläufig (OECD)
+- Bis Sept. 2026 ca. −1 %; Play-Pleite, Neuheit lässt nach (Bentsson)
+- Forderung: Nachhaltigkeits-Monitoring mit Kennzahlen`},
+{k:['butler','modell','theorie','lebenszyklus'],a:`➕ Butler-Lebenszyklus – nicht in der Arbeit.
+- Erkundung → Erschließung → Entwicklung → Konsolidierung → Stagnation → Niedergang/Erneuerung
+- Island: Boom bis 2018, jetzt Konsolidierung/Stagnation
+- Lenkung und Wintertourismus = Erneuerung
+💬 „Das würde ich in der Selbstkritik nachtragen.“`},
+{k:['andere insel','vergleich','mallorca','kanaren','rahmenthema'],a:`➕ Vergleich Mallorca/Kanaren – nicht in der Arbeit.
+- 2024 Proteste gegen Massentourismus und Mieten
+- Gemeinsam: Wohnungsmarkt, Konzentration
+- Unterschied: Badetourismus vs. empfindlicher Naturtourismus; Isländer noch positiv`},
+{k:['anders machen','nochmal','verbessern','rueckblick'],a:`Früher anfangen und kürzer planen.
+- Eigene kleine Umfrage (z. B. Island-Reisende)
+- Butler-Modell einbauen, Gesellschaftsteil ergänzen
+- Wirtschaftszahlen immer aus Originalstatistik`},
+{k:['schwierig','herausforderung beim schreiben','problem beim'],a:`Größte Schwierigkeit: kürzen ohne Kernaussagen zu verlieren.
+- Erst viel zu lang → auf ca. 10 Textseiten
+- Aktuelle Gesellschaftsdaten schwer zu finden`},
+{k:['stolz','gelungen','gut gelaufen','zufrieden'],a:`Amtliche Rohdaten, eigene Diagramme, klare These.
+- Fast alle Zahlen direkt aus der Statistik
+- Eigene Berechnungen
+- These: Verteilung statt Menge`},
+{k:['forschungsfrage','fragestellung','leitfrage'],a:`Wie verändert der Tourismus Natur, Gesellschaft und Wirtschaft Islands – und welche Herausforderungen entstehen?
+- Antwort: alle drei tiefgreifend verändert
+- Kern: Konzentration auf wenige Orte + Sommer + wirtschaftliche Abhängigkeit`},
+{k:['abbildung 3','abb 3','karte','region','uebernachtung'],a:`Übernachtungen ballen sich im Süden und Südwesten.
+- 2025: Hauptstadt 40,1 %, Süden 30,0 %, Westfjorde 1,9 %, Nordwesten 1,7 %
+- Nur registrierte Unterkünfte (Hagstofa 2026e)
+- Plus Lage bekannter Attraktionen`},
+{k:['abbildung 4','abb 4','foto','bild'],a:`Foto: Besucher am Strokkur, August 2014.
+- Wikimedia Commons, CC0, Ypsilon from Finland
+- Zeigt Andrang: 36 % fanden es im Sommer am Geysir zu voll`},
+{k:['plagiat','gptzero','ki pruefung','abgeschrieben'],a:`Vor der Abgabe geprüft.
+- GPTZero 1 %, plagiarismdetector 0 %, PlagAware 2,98 %
+- Betroffenen Satz danach umformuliert
+- Alle Belege verifiziert`},
+{k:['kuerz','zu lang','umfang','seiten'],a:`Ursprünglich viel zu lang – auf ca. 10 Textseiten gekürzt.
+- Ihr Feedback: kürzen, Wertungen ins Fazit, Grafiken statt Text
+- Kap. 3 kürzer, Fokus Kap. 4 und 5`},
+{k:['corona','covid','pandemie','2020'],a:`2020 zeigt die Anfälligkeit.
+- BIP-Anteil von ca. 8 % auf 2,9 %
+- Arbeitsstunden 31,7 → 16,1 Mio.
+- Größte Exportbranche → ganze Volkswirtschaft betroffen`},
+{k:['gebuehr','steuer','kreuzfahrt','abgabe'],a:`Reisende zahlen mit.
+- Übernachtungssteuer 800 ISK/Einheit seit 1.1.2025 (≈ 5 €)
+- Kreuzfahrt 2.500 ISK/Passagier/Tag (≈ 17 €)
+- Naturstätten-Gebühr: Entwurf Herbst 2026, ab 2027`},
+{k:['lenkung','akureyri','umlenken','besser verteilen'],a:`Besucher in andere Regionen lenken.
+- Werbung für Akureyri statt Hotspots (EU-Studie 2018)
+- Förderung, Verkehrszuschüsse, Werbung für unbekannte Ziele
+⚠️ Belastet bisher ruhige Gebiete`},
+{k:['myvatn','mywatn','mivatn'],a:`Am Mývatn ist der Druck am größten.
+- 77 % der Einwohner: zu viele Touristen
+- Südisland 42 %, Hauptstadt 30 % (Sæþórsdóttir/Hall/Wendt)`},
+{k:['fazit','zusammenfass','zusammengefasst'],a:`Tourismus hat Island in allen drei Bereichen tiefgreifend verändert.
+- Natur: Grundlage und am stärksten belastet
+- Wirtschaft: fast 9 % BIP, größte Exportbranche
+- Gesellschaft: Wohnungsmarkt, aber Mehrheit positiv
+- Kern: Verteilung + Abhängigkeit
+💬 „Entscheidend ist, dass der Tourismus die Natur, von der er lebt, nicht selbst zerstört.“`},
+{k:['einwohner','wie viele menschen','bevoelkerungszahl'],a:`Rund 389.000 Einwohner (1.1.2025).
+- 2025: 2,27 Mio. ausländische Passagiere in Keflavík
+- Fast 6-mal so viele wie Einwohner`},
+{k:['wichtigste quelle','beste quelle','zentrale quelle'],a:`Sæþórsdóttir/Hall/Wendt 2020 + Hagstofa Íslands.
+- Studie stützt die These (Overtourism nur stellenweise)
+- Hagstofa: amtliche Rohdaten für fast alle Zahlen`},
+{k:['vorgehen','gearbeitet','schreibprozess','zeitplan','wie sind sie vorgegangen'],a:`Erst Quellen prüfen, dann schreiben, dann kürzen.
+- Gliederung 12.10.; Kap. 4 zuerst fertig, dann Kap. 1, 3, 5, Fazit
+- Jede Webquelle mit Screenshot belegt
+- Feedback eingearbeitet, gekürzt, Grafiken überarbeitet`},
+{k:['strategie','leitbild','2030 strategie','politik'],a:`Strategie bis 2030: Vorreiter bei Nachhaltigkeit.
+- „All regions should enjoy the benefits of tourism, all year round“
+- Balance Nutzung/Schutz
+- Aktionsplan: 1,2 Mrd. ISK bis 2030 (OECD)`}
+];
+
+const NUM = {eins:'1',ein:'1',zwei:'2',drei:'3',vier:'4',fuenf:'5',sechs:'6',sieben:'7',acht:'8',neun:'9',zehn:'10'};
+function norm(s) {
+  s = ' ' + String(s).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/þ/g,'th').replace(/ð/g,'d').replace(/æ/g,'ae')
+    .normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ') + ' ';
+  s = s.replace(/ (abbildung|abb|kapitel|fussnote) (eins|ein|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn) /g, (m,a,b) => ' ' + a + ' ' + NUM[b] + ' ');
+  return s;
+}
+const QW = [' was ',' warum ',' wieso ',' weshalb ',' wie ',' welche',' wo ',' wann ',' wer ',' inwiefern ',' woher ',' wozu ',' weswegen ',' koennen sie',' koenntest',' kannst du',' erklaer',' erlaeuter',' beschreib',' nennen sie',' nenn ',' erzaehl',' begruend',' bewert',' stellen sie',' gehen sie',' halten sie',' sagen sie',' zeigen sie',' fassen sie',' haben sie',' sind sie',' gibt es',' wuerden sie',' wuerdest',' was ist',' warum haben',' kennen sie',' kennst du',' wissen sie',' weisst du',' stehen sie',' meinen sie',' denken sie',' glauben sie',' ist es',' hast du',' koennten sie',' muss',' sollte'];
+const ANS = [' ich ',' also ',' weil ',' genau ',' ja ',' nein ',' ok ',' okay ',' meine ',' mein ',' zum einen ',' erstens ',' das liegt ',' in meiner '];
+function classify(raw) {
+  const n = norm(raw), head = ' ' + n.trim().split(' ').slice(0, 8).join(' ') + ' ';
+  const q = QW.some(w => head.includes(w));
+  const a = ANS.some(w => head.startsWith(w));
+  let best = null, sc = 0;
+  for (const c of C) { let s = 0; for (const k of c.k) if (n.includes(k)) s += k.length > 6 ? 2 : 1; if (s > sc) { sc = s; best = c; } }
+  if (q && !a) return { type: 'q', card: sc ? best : null };
+  if (q && a && sc >= 2) return { type: 'q', card: best };
+  return { type: 'a' };
+}
+
+const $ = id => document.getElementById(id);
+const win = $('win'), go = $('go'), end = $('end'), stat = $('stat'), heard = $('heard');
+let key = ''; try { key = localStorage.getItem('ic_key') || ''; } catch (e) {}
+function modeLabel() { $('modeT').textContent = key ? 'Antworten: Claude (eigener Schlüssel)' : 'Antworten: Karten (kostenlos, offline)'; }
+modeLabel();
+$('save').onclick = () => { key = $('key').value.trim(); try { localStorage.setItem('ic_key', key); } catch (e) {} $('key').value = ''; modeLabel(); };
+$('del').onclick = () => { key = ''; try { localStorage.removeItem('ic_key'); } catch (e) {} modeLabel(); };
+
+function render(text, q) {
+  win.textContent = '';
+  if (q) { const p = document.createElement('p'); p.className = 'q'; p.textContent = 'Frage: ' + q; win.append(p); }
+  let ul = null, first = true;
+  for (const l of String(text).split('\n').map(s => s.trim()).filter(Boolean)) {
+    if (/^[-•] /.test(l)) { if (!ul) { ul = document.createElement('ul'); win.append(ul); } const li = document.createElement('li'); li.textContent = l.slice(2); ul.append(li); continue; }
+    ul = null; const p = document.createElement('p');
+    p.className = l.startsWith('⚠') ? 'warn' : l.startsWith('💬') ? 'say' : first ? 'kern' : '';
+    p.textContent = l.replace(/\*\*/g, ''); win.append(p); first = false;
+  }
+}
+const setStat = t => { stat.textContent = t; };
+
+let lastQ = '';
+async function askClaude(seg) {
+  const sys = `Du hörst bei Jonas Übung für sein Prüfungsgespräch mit. Du bekommst gesprochenen deutschen Text (Spracherkennung, kann Fehler haben). Ist es eine FRAGE oder Aufforderung zur Arbeit oder zum Schreibprozess (auch ohne Fragezeichen)? Dann antworte im Antwortformat mit Stichpunkten zum Ausformulieren. Ist es Jonas ausformulierte ANTWORT, eine Aussage oder Gemurmel? Dann antworte EXAKT mit ###.\n\n${KB}\n\n${FORMAT}`;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 500, system: sys, messages: [{ role: 'user', content: 'Zuletzt erkannte Frage: ' + (lastQ || 'keine') + '\n\nMIKROFON-TEXT: ' + seg }] })
+  });
+  if (!r.ok) throw new Error('api ' + r.status);
+  const j = await r.json();
+  return (j.content || []).map(b => b.text || '').join('').trim();
+}
+
+let busy = false, queue = [];
+async function handle(seg) {
+  if (key) {
+    setStat('… Claude prüft: Frage oder Antwort?');
+    try {
+      const t = await askClaude(seg);
+      if (t.startsWith('#')) setStat('🗣 Antwort erkannt – Stichpunkte bleiben stehen');
+      else { lastQ = seg; render(t, seg); setStat('❓ Frage erkannt – jetzt ausformulieren'); }
+      return;
+    } catch (e) { setStat('Claude nicht erreichbar (Schlüssel prüfen) – nutze Karten.'); }
+  }
+  const r = classify(seg);
+  if (r.type === 'a') { setStat('🗣 Antwort erkannt – Stichpunkte bleiben stehen'); return; }
+  lastQ = seg;
+  if (r.card) { render(r.card.a, seg); setStat('❓ Frage erkannt – jetzt ausformulieren'); }
+  else { render('Keine passende Karte – antworte nach dem Schema:\n- Kernaussage in einem Satz\n- Zahl oder Quelle nennen\n- Eigene Einordnung\n💬 „Das steht so nicht in meiner Arbeit, aber ich würde es so einordnen: …“', seg); setStat('❓ Frage erkannt – keine Karte gefunden'); }
+}
+async function run() { if (busy || !queue.length) return; busy = true; try { await handle(queue.shift()); } finally { busy = false; } run(); }
+
+// Spracherkennung (Safari/Chrome)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, active = false, done = 0, full = '', timer = null;
+function flush() {
+  const seg = full.slice(done).trim(); done = full.length;
+  if (seg.split(/\s+/).length < 2) return;
+  queue.push(seg); run();
+}
+function ui(on) { go.disabled = on; end.disabled = !on; $('dot').classList.toggle('on', on); $('dotT').textContent = on ? 'hört zu' : 'aus'; }
+function startRec() {
+  rec = new SR(); rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = true;
+  full = ''; done = 0;
+  rec.onresult = e => {
+    let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript + ' ';
+    full = t; heard.textContent = full.slice(-120);
+    clearTimeout(timer); timer = setTimeout(flush, 1600);
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { active = false; ui(false); setStat('Mikrofon nicht erlaubt. Einstellungen → Safari → Mikrofon → Erlauben, dann neu laden.'); }
+  };
+  rec.onend = () => {
+    clearTimeout(timer); flush();
+    if (active) { try { startRec(); } catch (e) { active = false; ui(false); setStat('Pausiert – tipp wieder auf Start.'); } }
+    else ui(false);
+  };
+  rec.start();
+}
+if (!SR) { go.disabled = true; setStat('Dieser Browser hat keine Spracherkennung. Öffne die Seite in Safari oder Chrome.'); }
+go.onclick = () => { if (!SR) return; active = true; ui(true); setStat('Los geht’s – sprich einfach.'); try { startRec(); } catch (e) { active = false; ui(false); setStat('Start hat nicht geklappt, tipp noch einmal.'); } };
+end.onclick = () => { active = false; if (rec) try { rec.stop(); } catch (e) {} ui(false); setStat('Gestoppt.'); };
+}
+</script>
+</body>
+</html>
